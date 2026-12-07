@@ -123,10 +123,10 @@ namespace AshenCrown.Core
             defeatedBosses.Clear();
             defeatedElites.Clear();
 
-            pendingSpawnPosition = new Vector3(-6f, 0f, 0f);
+            pendingSpawnPosition = new Vector3(-13f, 0f, 0f);
             usePendingSpawn = false;
 
-            SaveCheckpoint("Loc1_AshenWoods", new Vector3(-6f, 0f, 0f));
+            SaveCheckpoint("Loc1_AshenWoods", new Vector3(-13f, 0f, 0f));
         }
 
         public int TotalAtk

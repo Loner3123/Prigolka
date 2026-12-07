@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,8 +12,8 @@ using AshenCrown.Audio;
 namespace AshenCrown.UI
 {
     /// <summary>
-    /// Управляет игровым HUD при исследовании мира, инвентарём, прокачкой статов,
-    /// диалоговыми окнами, экраном поражения и экраном финальной победы.
+    /// Управляет игровым HUD при исследовании мира, трекером целей, инвентарём,
+    /// прокачкой статов, диалоговыми окнами, плавным затемнением и экранами исхода.
     /// </summary>
     public class OverworldHUDController : MonoBehaviour
     {
@@ -20,6 +21,7 @@ namespace AshenCrown.UI
 
         [Header("HUD Панель")]
         public TextMeshProUGUI locationTitleText;
+        public TextMeshProUGUI objectiveText;
         public TextMeshProUGUI statsSummaryText;
         public Image hpFill;
         public TextMeshProUGUI hpText;
@@ -27,6 +29,7 @@ namespace AshenCrown.UI
         public TextMeshProUGUI mpText;
         public Image dangerFill;
         public TextMeshProUGUI promptText;
+        public Image fadeOverlay;
 
         [Header("Окно сообщений")]
         public GameObject messagePanel;
@@ -66,7 +69,23 @@ namespace AshenCrown.UI
             CloseAllModals();
             if (gameOverPanel != null) gameOverPanel.SetActive(false);
             if (victoryPanel != null) victoryPanel.SetActive(false);
+            if (fadeOverlay != null) StartCoroutine(FadeInRoutine());
             RefreshHUD();
+        }
+
+        private IEnumerator FadeInRoutine()
+        {
+            fadeOverlay.gameObject.SetActive(true);
+            float t = 0f;
+            float dur = 0.55f;
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                fadeOverlay.color = new Color(0f, 0f, 0f, 1f - (t / dur));
+                yield return null;
+            }
+            fadeOverlay.color = new Color(0f, 0f, 0f, 0f);
+            fadeOverlay.gameObject.SetActive(false);
         }
 
         void Update()
@@ -88,9 +107,33 @@ namespace AshenCrown.UI
                 statsSummaryText.text = $"Ур.{s.level} | АТК {s.TotalAtk} | ЗАЩ {s.TotalDef} | ЛВК {s.TotalAgi}{pts}";
             }
 
+            if (objectiveText != null)
+            {
+                objectiveText.text = GetCurrentObjectiveText(s);
+            }
+
             if (dangerFill != null && player != null)
             {
                 dangerFill.fillAmount = player.encounterGauge / 100f;
+            }
+        }
+
+        private string GetCurrentObjectiveText(GameSession s)
+        {
+            int loc = s.currentLocationIndex;
+            if (s.defeatedBosses.Contains(loc))
+            {
+                return loc == 4 ? "<color=#ffdd55>Цель выполнена!</color>" : "<color=#88ff88>Цель: Войти во врата на востоке</color>";
+            }
+            switch (loc)
+            {
+                case 1: return "<color=#ddcc88>Цель: Победить Мать Воронов (Восток)</color>";
+                case 2: return "<color=#ddcc88>Цель: Победить Палача (Отсекайте части тела)</color>";
+                case 3:
+                    return s.defeatedElites.Contains("relic_guardian")
+                        ? "<color=#88ccff>Цель: Сразить Епископа (Серебряный клинок)</color>"
+                        : "<color=#ddcc88>Цель: Найти Серебряный клинок (Юг Собора)</color>";
+                default: return "<color=#ff8888>Цель: Свергнуть Короля Пепла (3 фазы)</color>";
             }
         }
 
@@ -118,6 +161,7 @@ namespace AshenCrown.UI
 
         public void ToggleCharacterMenu()
         {
+            AudioManager.Instance?.PlayMenuCursor();
             if (characterPanel == null) return;
             bool next = !characterPanel.activeSelf;
             characterPanel.SetActive(next);
@@ -169,9 +213,9 @@ namespace AshenCrown.UI
                     if (txt != null)
                     {
                         if (item.kind == ItemKind.Consumable)
-                            txt.text = $"{item.displayName} x{slot.count} — Использовать";
+                            txt.text = $"{item.displayName} x{slot.count} — {item.description}";
                         else
-                            txt.text = isEquipped ? $"[НАДЕТО] {item.displayName}" : $"{item.displayName} — Надеть";
+                            txt.text = isEquipped ? $"<color=#ffdd55>[НАДЕТО]</color> {item.displayName}" : $"{item.displayName} — Надеть";
                     }
 
                     string capturedId = item.id;
@@ -188,9 +232,9 @@ namespace AshenCrown.UI
             if (item.kind == ItemKind.Weapon || item.kind == ItemKind.Armor)
             {
                 s.EquipItem(itemId);
-                AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxChest);
+                AudioManager.Instance?.PlayEquip();
             }
-            else if (item.damage <= 0) // Лечебный расходник
+            else if (item.damage <= 0)
             {
                 if (s.ConsumeItem(itemId))
                 {
@@ -248,11 +292,13 @@ namespace AshenCrown.UI
 
         public void OnRespawnAtBonfire()
         {
+            AudioManager.Instance?.PlayMenuConfirm();
             GameSession.EnsureExists().RespawnAtCheckpoint();
         }
 
         public void OnRestartFullGame()
         {
+            AudioManager.Instance?.PlayMenuConfirm();
             var s = GameSession.EnsureExists();
             s.ResetNewGame();
             SceneManager.LoadScene("Loc1_AshenWoods");
@@ -260,6 +306,7 @@ namespace AshenCrown.UI
 
         public void OnReturnToMainMenu()
         {
+            AudioManager.Instance?.PlayMenuCursor();
             SceneManager.LoadScene("MainMenu");
         }
     }

@@ -65,6 +65,7 @@ namespace AshenCrown.Data
         public int healAmount;
         public bool appliesBleed;
         public bool restoresMp;
+        public bool breaksAtb;
         public DamageType damageType;
     }
 
@@ -199,6 +200,16 @@ namespace AshenCrown.Data
             });
 
             // Skills
+            Skills.Add(new SkillData
+            {
+                id = "gun_break",
+                displayName = "Выстрел (BREAK!)",
+                description = "Выстрел из пистолета: 120% урона, сбивает заряд и отбрасывает ATB врага (-60%).",
+                mpCost = 4,
+                damageMultiplier = 1.20f,
+                breaksAtb = true,
+                damageType = DamageType.Physical
+            });
             Skills.Add(new SkillData
             {
                 id = "heavy_slash",

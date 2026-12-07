@@ -33,6 +33,9 @@ namespace AshenCrown.Audio
         public AudioClip sfxGameOver;
         public AudioClip sfxMenuCursor;
         public AudioClip sfxMenuConfirm;
+        public AudioClip sfxShot;
+        public AudioClip sfxGuard;
+        public AudioClip sfxEquip;
 
         void Awake()
         {
@@ -118,5 +121,8 @@ namespace AshenCrown.Audio
 
         public void PlayMenuCursor() => PlaySFX(sfxMenuCursor);
         public void PlayMenuConfirm() => PlaySFX(sfxMenuConfirm);
+        public void PlayShot() => PlaySFX(sfxShot);
+        public void PlayGuard() => PlaySFX(sfxGuard);
+        public void PlayEquip() => PlaySFX(sfxEquip);
     }
 }

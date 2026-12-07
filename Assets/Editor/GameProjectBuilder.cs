@@ -324,20 +324,20 @@ public class GameProjectBuilder
 
         // UI Prefabs: Enemy Card
         GameObject card = new GameObject("EnemyCardPrefab", typeof(RectTransform), typeof(Image), typeof(Button));
-        card.GetComponent<RectTransform>().sizeDelta = new Vector2(240, 250);
-        card.GetComponent<Image>().color = new Color(0.10f, 0.09f, 0.13f, 0.9f);
+        card.GetComponent<RectTransform>().sizeDelta = new Vector2(245, 255);
+        card.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
 
         GameObject eSprite = new GameObject("EnemySprite", typeof(RectTransform), typeof(Image));
         eSprite.transform.SetParent(card.transform, false);
         var esRt = eSprite.GetComponent<RectTransform>();
-        esRt.anchorMin = new Vector2(0.5f, 0.56f); esRt.anchorMax = new Vector2(0.5f, 0.56f);
-        esRt.sizeDelta = new Vector2(180, 165);
+        esRt.anchorMin = new Vector2(0.5f, 0.57f); esRt.anchorMax = new Vector2(0.5f, 0.57f);
+        esRt.sizeDelta = new Vector2(185, 175);
         eSprite.GetComponent<Image>().preserveAspect = true;
 
-        var nameTxt = CreateTMP("NameText", card.transform, "Enemy", 15, TextAlignmentOptions.Center, new Vector2(0, 102), new Vector2(225, 32));
-        CreateBar("HpBarBg", "HpFill", card.transform, new Vector2(0, -76), new Vector2(205, 14), new Color(0.75f, 0.12f, 0.16f, 1f));
-        CreateTMP("HpText", card.transform, "100/100", 12, TextAlignmentOptions.Center, new Vector2(0, -76), new Vector2(205, 16));
-        CreateBar("AtbBarBg", "AtbFill", card.transform, new Vector2(0, -98), new Vector2(205, 10), new Color(0.85f, 0.72f, 0.25f, 1f));
+        var nameTxt = CreateTMP("NameText", card.transform, "Enemy", 15, TextAlignmentOptions.Center, new Vector2(0, -54), new Vector2(235, 28));
+        CreateBar("HpBarBg", "HpFill", card.transform, new Vector2(0, -82), new Vector2(205, 14), new Color(0.75f, 0.12f, 0.16f, 1f));
+        CreateTMP("HpText", card.transform, "100/100", 12, TextAlignmentOptions.Center, new Vector2(0, -82), new Vector2(205, 16));
+        CreateBar("AtbBarBg", "AtbFill", card.transform, new Vector2(0, -104), new Vector2(205, 10), new Color(0.85f, 0.72f, 0.25f, 1f));
 
         pack.enemyCard = PrefabUtility.SaveAsPrefabAsset(card, "Assets/Prefabs/UI/EnemyCardPrefab.prefab");
         UnityEngine.Object.DestroyImmediate(card);
@@ -452,16 +452,15 @@ public class GameProjectBuilder
             "<b>ЦЕЛЬ ИГРЫ:</b>\n" +
             "Пройдите 4 проклятые локации, сокрушите их Владык и свергните Короля Пепла.\n\n" +
             "<b>УПРАВЛЕНИЕ:</b>\n" +
-            "• <b>WASD / Стрелки</b> — перемещение по локации\n" +
-            "• <b>E / Пробел</b> — осмотр сундуков, костров, записок и вход к боссам\n" +
-            "• <b>Tab / I</b> — инвентарь, экипировка и прокачка характеристик\n\n" +
+            "• <b>WASD / Стрелки</b> — перемещение; <b>E / Пробел</b> — осмотр, костры, боссы\n" +
+            "• <b>Tab / I</b> — инвентарь, экипировка и прокачка характеристик\n" +
+            "• <b>В бою:</b> <b>[1–5]</b> — действия, <b>[A / D]</b> или клик — выбор цели, <b>[Esc]</b> — назад\n\n" +
             "<b>МЕХАНИКА БОЯ (ATB):</b>\n" +
-            "• Шкала времени заполняется в зависимости от вашей Ловкости (ЛВК).\n" +
-            "• На <b>Матери Воронов</b> сперва уничтожьте призванных слуг.\n" +
-            "• У <b>Палача Безликого</b> отсекайте части тела по отдельности!\n" +
-            "• Против <b>Бессмертного Епископа</b> найдите <i>Освящённый серебряный клинок</i> в Соборе.\n" +
-            "• Отдыхайте у <b>Костров</b> для лечения и сохранения точки возрождения.",
-            20, TextAlignmentOptions.TopLeft, new Vector2(0, 25), new Vector2(760, 360));
+            "• Навык <b>Выстрел (BREAK!)</b> сбивает шкалу ATB и прерывает ульту босса!\n" +
+            "• В бою через <b>ПРЕДМЕТЫ</b> можно бесплатно сменить оружие/броню без траты хода.\n" +
+            "• На <b>Матери Воронов</b> бейте призванных слуг; у <b>Палача</b> отсекайте части тела.\n" +
+            "• Против <b>Бессмертного Епископа</b> найдите <i>Освящённый серебряный клинок</i> в Соборе.",
+            19, TextAlignmentOptions.TopLeft, new Vector2(0, 25), new Vector2(760, 360));
         var closeGuide = CreateStyledButton("CloseGuideBtn", guidePanel.transform, "ЗАКРЫТЬ", new Vector2(0, -195), new Vector2(220, 44));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(closeGuide.GetComponent<Button>().onClick, ctrl.OnToggleGuideClicked);
         guidePanel.SetActive(false);
@@ -477,29 +476,29 @@ public class GameProjectBuilder
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         CreateEventSystem();
 
-        // Camera
+        // Camera (Zoomed closer for crisp RPG Maker pixel scale!)
         GameObject camObj = new GameObject("Main Camera");
         camObj.tag = "MainCamera";
-        camObj.transform.position = new Vector3(-6, 0, -10);
+        camObj.transform.position = new Vector3(-13, 0, -10);
         var cam = camObj.AddComponent<Camera>();
-        cam.orthographic = true; cam.orthographicSize = 5.2f;
+        cam.orthographic = true; cam.orthographicSize = 3.7f;
         cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color(0.05f, 0.04f, 0.06f, 1f);
+        cam.backgroundColor = new Color(0.04f, 0.03f, 0.05f, 1f);
         camObj.AddComponent<AudioListener>();
         var camFollow = camObj.AddComponent<CameraFollow2D>();
-        camFollow.minBounds = new Vector2(-4f, -3f);
-        camFollow.maxBounds = new Vector2(4f, 3f);
+        camFollow.minBounds = new Vector2(-9.5f, -5.2f);
+        camFollow.maxBounds = new Vector2(9.5f, 5.2f);
 
         // Ambient Ash
         PrefabUtility.InstantiatePrefab(prefabs.ashParticles);
 
-        // Build 22x14 Tile Map
+        // Build 32x18 Multi-Room Map with Black Souls II Props
         BuildLocationMap(locIndex, prefabs);
 
         // Player
         GameObject player = new GameObject("Player");
         player.tag = "Player";
-        player.transform.position = new Vector3(-7f, 0f, 0f);
+        player.transform.position = new Vector3(-13f, 0f, 0f);
         var sr = player.AddComponent<SpriteRenderer>();
         sr.sprite = LoadSprite("Assets/ArtAssets/Player/Hero_down_1.png");
         sr.sortingLayerName = "Characters";
@@ -549,84 +548,142 @@ public class GameProjectBuilder
         Sprite wallSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_Wall.png");
 
         GameObject mapRoot = new GameObject("EnvironmentMap");
-        int w = 22, h = 14;
-        int halfW = w / 2, halfH = h / 2;
+        int halfW = 16, halfH = 9;
 
-        // Simple deterministic layout per location with walls, side alcoves, and encounter zones
         for (int gx = -halfW; gx <= halfW; gx++)
         {
             for (int gy = -halfH; gy <= halfH; gy++)
             {
                 bool isBorder = (gx == -halfW || gx == halfW || gy == -halfH || gy == halfH);
-                bool isInnerPillar = !isBorder && (
-                    (gx == -3 && Mathf.Abs(gy) >= 3 && Mathf.Abs(gy) <= 5) ||
-                    (gx == 3 && Mathf.Abs(gy) >= 3 && Mathf.Abs(gy) <= 5)
-                );
+                // Multi-room dungeon/forest dividers with central and side passages
+                bool isDivider1 = (gx == -7 && Mathf.Abs(gy) >= 2 && Mathf.Abs(gy) <= 6);
+                bool isDivider2 = (gx == 1 && Mathf.Abs(gy) >= 2 && Mathf.Abs(gy) <= 6);
+                bool isDivider3 = (gx == 9 && Mathf.Abs(gy) >= 3 && Mathf.Abs(gy) <= 7);
 
-                if (isBorder || isInnerPillar)
+                if (isBorder || isDivider1 || isDivider2 || isDivider3)
                 {
                     CreateTileObj("Wall", wallSp, "Interactables", new Vector3(gx, gy, 0f), mapRoot.transform, true);
                 }
                 else
                 {
                     bool isEncounterPatch =
-                        (gx >= -4 && gx <= 1 && gy >= -2 && gy <= 2) ||
-                        (gx >= 2 && gx <= 7 && gy >= -4 && gy <= 4 && Mathf.Abs(gy) <= 2);
+                        (gx >= -6 && gx <= 0 && gy >= -4 && gy <= 4) ||
+                        (gx >= 2 && gx <= 8 && gy >= -4 && gy <= 4);
 
                     CreateTileObj("Ground", isEncounterPatch ? encSp : groundSp, "Floor", new Vector3(gx, gy, 0f), mapRoot.transform, false);
                 }
             }
         }
 
-        // Encounter Zone Triggers
-        CreateEncounterZone("EncounterZone_West", new Vector3(-1.5f, 0f, 0f), new Vector2(5.5f, 4.5f), 10f + locIndex * 1.5f, mapRoot.transform);
-        CreateEncounterZone("EncounterZone_East", new Vector3(4.5f, 0f, 0f), new Vector2(4.5f, 4.5f), 11f + locIndex * 1.5f, mapRoot.transform);
+        // Decorative Black Souls II Props per Location
+        PlaceLocationProps(locIndex, mapRoot.transform);
 
-        // Bonfire at safe west start
+        // Encounter Zone Triggers
+        CreateEncounterZone("EncounterZone_West", new Vector3(-3f, 0f, 0f), new Vector2(6.5f, 7.5f), 11f + locIndex * 1.5f, mapRoot.transform);
+        CreateEncounterZone("EncounterZone_East", new Vector3(5f, 0f, 0f), new Vector2(6.5f, 7.5f), 12f + locIndex * 1.5f, mapRoot.transform);
+
+        // Bonfire at safe west sanctuary
         var bf = (GameObject)PrefabUtility.InstantiatePrefab(prefabs.bonfire, mapRoot.transform);
-        bf.transform.position = new Vector3(-7f, 2.5f, 0f);
+        bf.transform.position = new Vector3(-13f, 3.5f, 0f);
         bf.GetComponent<OverworldInteractable>().uniqueId = $"bonfire_loc{locIndex}";
 
         // Lore Note near start giving boss tip
         var note = (GameObject)PrefabUtility.InstantiatePrefab(prefabs.loreNote, mapRoot.transform);
-        note.transform.position = new Vector3(-5f, -2.5f, 0f);
-        var noteInt = note.GetComponent<OverworldInteractable>();
-        noteInt.loreMessage = GetBossLoreHint(locIndex);
+        note.transform.position = new Vector3(-10.5f, -2.5f, 0f);
+        note.GetComponent<OverworldInteractable>().loreMessage = GetBossLoreHint(locIndex);
 
-        // Location-specific Chests, Shrine, Boss, Portal
         if (locIndex == 1)
         {
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc1_chest_sword", "executioner_blade", 1, new Vector3(-2f, -5f, 0f));
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc1_chest_flask", "crimson_flask", 2, new Vector3(4f, 5f, 0f));
-            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 1, "boss_1", "Assets/ArtAssets/Environment/Boss1_Overworld.png", new Vector3(8.5f, 0f, 0f));
-            PlacePortal(prefabs.portal, mapRoot.transform, 1, 2, "Loc2_FleshCatacombs", new Vector3(10f, 0f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc1_chest_sword", "executioner_blade", 1, new Vector3(-3f, -7f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc1_chest_flask", "crimson_flask", 2, new Vector3(5f, 7f, 0f));
+            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 1, "boss_1", "Assets/ArtAssets/Environment/Boss1_Overworld.png", new Vector3(12.5f, 0f, 0f));
+            PlacePortal(prefabs.portal, mapRoot.transform, 1, 2, "Loc2_FleshCatacombs", new Vector3(14.5f, 0f, 0f));
         }
         else if (locIndex == 2)
         {
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc2_chest_halberd", "blood_halberd", 1, new Vector3(-2f, 5f, 0f));
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc2_chest_armor", "crypt_plate", 1, new Vector3(4f, -5f, 0f));
-            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 2, "boss_2", "Assets/ArtAssets/Environment/Boss2_Overworld.png", new Vector3(8.5f, 0f, 0f));
-            PlacePortal(prefabs.portal, mapRoot.transform, 2, 3, "Loc3_SunkenCathedral", new Vector3(10f, 0f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc2_chest_halberd", "blood_halberd", 1, new Vector3(-3f, 7f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc2_chest_armor", "crypt_plate", 1, new Vector3(5f, -7f, 0f));
+            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 2, "boss_2", "Assets/ArtAssets/Environment/Boss2_Overworld.png", new Vector3(12.5f, 0f, 0f));
+            PlacePortal(prefabs.portal, mapRoot.transform, 2, 3, "Loc3_SunkenCathedral", new Vector3(14.5f, 0f, 0f));
         }
         else if (locIndex == 3)
         {
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc3_chest_vestment", "cathedral_vestment", 1, new Vector3(-2f, -5f, 0f));
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc3_chest_urn", "fire_urn", 2, new Vector3(4f, 5f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc3_chest_vestment", "cathedral_vestment", 1, new Vector3(-3f, 7f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc3_chest_urn", "fire_urn", 2, new Vector3(5f, 7f, 0f));
 
-            // Side Alcove: Relic Shrine guarded by RelicGuardian -> grants Hallowed Silver Blade!
             var shrine = (GameObject)PrefabUtility.InstantiatePrefab(prefabs.relicShrine, mapRoot.transform);
-            shrine.transform.position = new Vector3(1f, -5.2f, 0f);
+            shrine.transform.position = new Vector3(1f, -7.2f, 0f);
             shrine.GetComponent<OverworldInteractable>().uniqueId = "shrine_silver_blade";
 
-            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 3, "boss_3", "Assets/ArtAssets/Environment/Boss3_Overworld.png", new Vector3(8.5f, 0f, 0f));
-            PlacePortal(prefabs.portal, mapRoot.transform, 3, 4, "Loc4_AbyssalThrone", new Vector3(10f, 0f, 0f));
+            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 3, "boss_3", "Assets/ArtAssets/Environment/Boss3_Overworld.png", new Vector3(12.5f, 0f, 0f));
+            PlacePortal(prefabs.portal, mapRoot.transform, 3, 4, "Loc4_AbyssalThrone", new Vector3(14.5f, 0f, 0f));
         }
         else if (locIndex == 4)
         {
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_greatsword", "ashen_greatsword", 1, new Vector3(-2f, 5f, 0f));
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_carapace", "abyssal_carapace", 1, new Vector3(4f, -5f, 0f));
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_elixir", "lucidity_elixir", 2, new Vector3(1f, 5f, 0f));
-            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 4, "boss_4", "Assets/ArtAssets/Environment/Boss4_Overworld.png", new Vector3(8.5f, 0f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_greatsword", "ashen_greatsword", 1, new Vector3(-3f, 7f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_carapace", "abyssal_carapace", 1, new Vector3(5f, -7f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_elixir", "lucidity_elixir", 2, new Vector3(1f, 7f, 0f));
+            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 4, "boss_4", "Assets/ArtAssets/Environment/Boss4_Overworld.png", new Vector3(12.5f, 0f, 0f));
+        }
+    }
+
+    private static void PlaceLocationProps(int locIndex, Transform parent)
+    {
+        if (locIndex == 1)
+        {
+            PlaceProp("Prop_DeadTree", new Vector3(-14f, 6f, 0f), parent, true);
+            PlaceProp("Prop_DeadTree", new Vector3(-10f, 6.5f, 0f), parent, true);
+            PlaceProp("Prop_DeadTree", new Vector3(-14f, -6f, 0f), parent, true);
+            PlaceProp("Prop_Grave", new Vector3(-9.5f, 4.5f, 0f), parent, true);
+            PlaceProp("Prop_Grave", new Vector3(-5f, -6.5f, 0f), parent, true);
+            PlaceProp("Prop_Lamp", new Vector3(-11f, 3.2f, 0f), parent, false);
+            PlaceProp("Prop_DeadTree", new Vector3(11f, 6f, 0f), parent, true);
+            PlaceProp("Prop_DeadTree", new Vector3(11f, -6f, 0f), parent, true);
+        }
+        else if (locIndex == 2)
+        {
+            PlaceProp("Prop_Bones", new Vector3(-10f, 5f, 0f), parent, false);
+            PlaceProp("Prop_Bones", new Vector3(-4f, -6f, 0f), parent, false);
+            PlaceProp("Prop_Cage", new Vector3(-14f, 6.5f, 0f), parent, true);
+            PlaceProp("Prop_Cage", new Vector3(11f, 5.5f, 0f), parent, true);
+            PlaceProp("Prop_RitualTable", new Vector3(11f, -5.5f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(-8.5f, 2f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(-8.5f, -2f, 0f), parent, true);
+        }
+        else if (locIndex == 3)
+        {
+            PlaceProp("Prop_AngelStatue", new Vector3(-10.5f, 6f, 0f), parent, true);
+            PlaceProp("Prop_GargoyleStatue", new Vector3(11f, 5f, 0f), parent, true);
+            PlaceProp("Prop_GargoyleStatue", new Vector3(11f, -5f, 0f), parent, true);
+            PlaceProp("Prop_Candelabra", new Vector3(-14f, 4.5f, 0f), parent, false);
+            PlaceProp("Prop_Candelabra", new Vector3(3f, -6.5f, 0f), parent, false);
+            PlaceProp("Prop_Pillar", new Vector3(-4f, 6f, 0f), parent, true);
+        }
+        else
+        {
+            PlaceProp("Prop_Banner", new Vector3(-13f, 7.2f, 0f), parent, false);
+            PlaceProp("Prop_Banner", new Vector3(11f, 7.2f, 0f), parent, false);
+            PlaceProp("Prop_Sarcophagus", new Vector3(-10f, -6f, 0f), parent, true);
+            PlaceProp("Prop_RitualTable", new Vector3(-10f, 5.5f, 0f), parent, true);
+            PlaceProp("Prop_Candelabra", new Vector3(10.5f, 2.5f, 0f), parent, false);
+            PlaceProp("Prop_Candelabra", new Vector3(10.5f, -2.5f, 0f), parent, false);
+        }
+    }
+
+    private static void PlaceProp(string propName, Vector3 pos, Transform parent, bool collider)
+    {
+        Sprite sp = LoadSprite($"Assets/ArtAssets/Environment/Props/{propName}.png");
+        if (sp == null) return;
+        GameObject go = new GameObject(propName);
+        go.transform.SetParent(parent, false);
+        go.transform.position = pos;
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sp;
+        sr.sortingLayerName = "Interactables";
+        if (collider)
+        {
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(0.8f, 0.7f);
         }
     }
 
@@ -695,7 +752,7 @@ public class GameProjectBuilder
         inter.requiredBossDefeated = reqBoss;
         inter.targetLocationIndex = targetLoc;
         inter.targetSceneName = targetScene;
-        inter.targetSpawnPos = new Vector3(-7f, 0f, 0f);
+        inter.targetSpawnPos = new Vector3(-13f, 0f, 0f);
     }
 
     // =========================================================================
@@ -707,15 +764,17 @@ public class GameProjectBuilder
 
         // 1. Overworld HUD
         var hud = canvasObj.AddComponent<OverworldHUDController>();
-        GameObject hudPanel = CreatePanel("OverworldHUDPanel", canvasObj.transform, new Vector2(-430, 265), new Vector2(390, 165));
-        hud.locationTitleText = CreateTMP("LocTitle", hudPanel.transform, locTitle, 18, TextAlignmentOptions.Left, new Vector2(0, 58), new Vector2(360, 28));
-        hud.statsSummaryText = CreateTMP("StatsText", hudPanel.transform, "Ур.1 | АТК 20 | ЗАЩ 6 | ЛВК 10", 14, TextAlignmentOptions.Left, new Vector2(0, 32), new Vector2(360, 24));
-        hud.hpFill = CreateBar("HpBg", "HpFill", hudPanel.transform, new Vector2(-45, 4), new Vector2(260, 18), new Color(0.75f, 0.12f, 0.16f, 1f));
-        hud.hpText = CreateTMP("HpText", hudPanel.transform, "HP: 110/110", 13, TextAlignmentOptions.Center, new Vector2(-45, 4), new Vector2(260, 18));
-        hud.mpFill = CreateBar("MpBg", "MpFill", hudPanel.transform, new Vector2(-45, -22), new Vector2(260, 16), new Color(0.22f, 0.38f, 0.85f, 1f));
-        hud.mpText = CreateTMP("MpText", hudPanel.transform, "MP: 40/40", 13, TextAlignmentOptions.Center, new Vector2(-45, -22), new Vector2(260, 16));
-        hud.dangerFill = CreateBar("DangerBg", "DangerFill", hudPanel.transform, new Vector2(-45, -50), new Vector2(260, 12), new Color(0.65f, 0.25f, 0.78f, 1f));
-        CreateTMP("DangerLbl", hudPanel.transform, "Опасность энкаунтера", 12, TextAlignmentOptions.Left, new Vector2(105, -50), new Vector2(160, 16));
+        GameObject hudPanel = CreatePanel("OverworldHUDPanel", canvasObj.transform, new Vector2(-420, 258), new Vector2(410, 184));
+        hud.locationTitleText = CreateTMP("LocTitle", hudPanel.transform, locTitle, 18, TextAlignmentOptions.Left, new Vector2(0, 68), new Vector2(380, 26));
+        hud.objectiveText = CreateTMP("ObjectiveText", hudPanel.transform, "Цель: Исследовать локацию", 13, TextAlignmentOptions.Left, new Vector2(0, 44), new Vector2(380, 22));
+        hud.objectiveText.color = new Color(0.95f, 0.80f, 0.45f, 1f);
+        hud.statsSummaryText = CreateTMP("StatsText", hudPanel.transform, "Ур.1 | АТК 20 | ЗАЩ 6 | ЛВК 10", 14, TextAlignmentOptions.Left, new Vector2(0, 20), new Vector2(380, 22));
+        hud.hpFill = CreateBar("HpBg", "HpFill", hudPanel.transform, new Vector2(-55, -8), new Vector2(260, 18), new Color(0.75f, 0.12f, 0.16f, 1f));
+        hud.hpText = CreateTMP("HpText", hudPanel.transform, "HP: 110/110", 13, TextAlignmentOptions.Center, new Vector2(-55, -8), new Vector2(260, 18));
+        hud.mpFill = CreateBar("MpBg", "MpFill", hudPanel.transform, new Vector2(-55, -34), new Vector2(260, 16), new Color(0.22f, 0.38f, 0.85f, 1f));
+        hud.mpText = CreateTMP("MpText", hudPanel.transform, "MP: 40/40", 13, TextAlignmentOptions.Center, new Vector2(-55, -34), new Vector2(260, 16));
+        hud.dangerFill = CreateBar("DangerBg", "DangerFill", hudPanel.transform, new Vector2(-55, -62), new Vector2(260, 12), new Color(0.65f, 0.25f, 0.78f, 1f));
+        CreateTMP("DangerLbl", hudPanel.transform, "Опасность энкаунтера", 12, TextAlignmentOptions.Left, new Vector2(95, -62), new Vector2(160, 16));
 
         // Top-right Quick Menu Buttons
         var charBtn = CreateStyledButton("CharMenuBtn", canvasObj.transform, "ПЕРСОНАЖ [Tab]", new Vector2(515, 320), new Vector2(210, 42));
@@ -747,12 +806,29 @@ public class GameProjectBuilder
         CreateStatButton(statGroup.transform, "+3 Ловкость", new Vector2(105, 122), hud, "AGI");
         CreateStatButton(statGroup.transform, "+25 HP / +8 MP", new Vector2(265, 122), hud, "HP");
 
-        CreateTMP("InvHeader", charPanel.transform, "<b>ИНВЕНТАРЬ И ЭКИПИРОВКА:</b>", 18, TextAlignmentOptions.Left, new Vector2(0, 50), new Vector2(700, 28));
-        GameObject invCont = new GameObject("InventoryContainer", typeof(RectTransform), typeof(VerticalLayoutGroup));
-        invCont.transform.SetParent(charPanel.transform, false);
-        var invRt = invCont.GetComponent<RectTransform>(); invRt.anchoredPosition = new Vector2(0, -100); invRt.sizeDelta = new Vector2(680, 260);
-        invCont.GetComponent<VerticalLayoutGroup>().spacing = 6f;
-        invCont.GetComponent<VerticalLayoutGroup>().childControlHeight = false;
+        CreateTMP("InvHeader", charPanel.transform, "<b>ИНВЕНТАРЬ И ЭКИПИРОВКА (прокрутка колёсиком):</b>", 18, TextAlignmentOptions.Left, new Vector2(0, 50), new Vector2(700, 28));
+        GameObject invScroll = new GameObject("InventoryScrollView", typeof(RectTransform), typeof(Image), typeof(Mask), typeof(ScrollRect));
+        invScroll.transform.SetParent(charPanel.transform, false);
+        var invScrollRt = invScroll.GetComponent<RectTransform>();
+        invScrollRt.anchoredPosition = new Vector2(0, -90); invScrollRt.sizeDelta = new Vector2(680, 240);
+        invScroll.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.02f);
+        invScroll.GetComponent<Mask>().showMaskGraphic = false;
+
+        GameObject invCont = new GameObject("InventoryContainer", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        invCont.transform.SetParent(invScroll.transform, false);
+        var invRt = invCont.GetComponent<RectTransform>();
+        invRt.anchorMin = new Vector2(0, 1); invRt.anchorMax = new Vector2(1, 1);
+        invRt.pivot = new Vector2(0.5f, 1); invRt.anchoredPosition = Vector2.zero; invRt.sizeDelta = Vector2.zero;
+        var invVlg = invCont.GetComponent<VerticalLayoutGroup>();
+        invVlg.spacing = 6f; invVlg.childAlignment = TextAnchor.UpperCenter;
+        invVlg.childControlHeight = false; invVlg.childForceExpandHeight = false;
+        invCont.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        var invSr = invScroll.GetComponent<ScrollRect>();
+        invSr.content = invRt; invSr.viewport = invScrollRt;
+        invSr.horizontal = false; invSr.vertical = true; invSr.scrollSensitivity = 28f;
+        invSr.movementType = ScrollRect.MovementType.Clamped;
+
         hud.inventoryContainer = invCont.transform;
         hud.inventoryButtonPrefab = prefabs.submenuBtn;
         var closeChar = CreateStyledButton("CloseCharBtn", charPanel.transform, "ЗАКРЫТЬ [Tab]", new Vector2(0, -238), new Vector2(220, 40));
@@ -822,14 +898,22 @@ public class GameProjectBuilder
         battleUI.boss2RightArmImg = CreateCompositeLayer("RightArm", b2Comp.transform, "Assets/ArtAssets/Bosses/Boss2_RightArm.png");
         b2Comp.SetActive(false);
 
-        // Hit Particles in Battle
-        GameObject hitP = new GameObject("BattleHitParticles");
-        hitP.transform.position = new Vector3(0, 1.2f, -2f);
-        var hps = hitP.AddComponent<ParticleSystem>();
-        var hm = hps.main; hm.playOnAwake = false; hm.loop = false; hm.startLifetime = 0.45f; hm.startSpeed = 4.5f; hm.startSize = 0.28f;
-        var hsh = hps.shape; hsh.shapeType = ParticleSystemShapeType.Circle; hsh.radius = 0.5f;
-        var hpr = hitP.GetComponent<ParticleSystemRenderer>(); hpr.material = particleMat; hpr.sortingLayerName = "UI"; hpr.sortingOrder = 50;
-        battleUI.hitParticles = hps;
+        // Damage Flash Overlay & Floating Combat Text Layer
+        GameObject flashGo = new GameObject("DamageFlashOverlay", typeof(RectTransform), typeof(Image));
+        flashGo.transform.SetParent(bRoot.transform, false);
+        var flashRt = flashGo.GetComponent<RectTransform>();
+        flashRt.anchorMin = Vector2.zero; flashRt.anchorMax = Vector2.one; flashRt.offsetMin = Vector2.zero; flashRt.offsetMax = Vector2.zero;
+        var flashImg = flashGo.GetComponent<Image>();
+        flashImg.color = new Color(0.85f, 0.05f, 0.08f, 0f);
+        flashImg.raycastTarget = false;
+        battleUI.damageFlashOverlay = flashImg;
+
+        GameObject floatLayer = new GameObject("FloatingTextLayer", typeof(RectTransform));
+        floatLayer.transform.SetParent(bRoot.transform, false);
+        var flRt = floatLayer.GetComponent<RectTransform>();
+        flRt.anchorMin = Vector2.zero; flRt.anchorMax = Vector2.one; flRt.offsetMin = Vector2.zero; flRt.offsetMax = Vector2.zero;
+        battleUI.floatingTextLayer = flRt;
+        battleUI.uiFont = mainFont;
 
         // Combat Log Panel
         GameObject logPanel = CreatePanel("BattleLogPanel", bRoot.transform, new Vector2(0, -70), new Vector2(1180, 110));
@@ -855,32 +939,62 @@ public class GameProjectBuilder
         CreateTMP("AtbLabel", botPanel.transform, "ATB ГОТОВНОСТЬ", 11, TextAlignmentOptions.Center, new Vector2(-240, -70), new Vector2(310, 16));
 
         // 5 Action Buttons
-        battleUI.attackBtn = CreateStyledButton("AttackBtn", botPanel.transform, "АТАКА", new Vector2(95, 42), new Vector2(210, 52)).GetComponent<Button>();
+        battleUI.attackBtn = CreateStyledButton("AttackBtn", botPanel.transform, "[1] АТАКА", new Vector2(95, 42), new Vector2(210, 52)).GetComponent<Button>();
         UnityEditor.Events.UnityEventTools.AddPersistentListener(battleUI.attackBtn.onClick, battleUI.OnAttackClicked);
 
-        battleUI.skillsBtn = CreateStyledButton("SkillsBtn", botPanel.transform, "НАВЫКИ", new Vector2(325, 42), new Vector2(210, 52)).GetComponent<Button>();
+        battleUI.skillsBtn = CreateStyledButton("SkillsBtn", botPanel.transform, "[2] НАВЫКИ", new Vector2(325, 42), new Vector2(210, 52)).GetComponent<Button>();
         UnityEditor.Events.UnityEventTools.AddPersistentListener(battleUI.skillsBtn.onClick, battleUI.OnSkillsClicked);
 
-        battleUI.itemsBtn = CreateStyledButton("ItemsBtn", botPanel.transform, "ПРЕДМЕТЫ", new Vector2(95, -24), new Vector2(210, 52)).GetComponent<Button>();
+        battleUI.itemsBtn = CreateStyledButton("ItemsBtn", botPanel.transform, "[3] ПРЕДМЕТЫ", new Vector2(95, -24), new Vector2(210, 52)).GetComponent<Button>();
         UnityEditor.Events.UnityEventTools.AddPersistentListener(battleUI.itemsBtn.onClick, battleUI.OnItemsClicked);
 
-        battleUI.guardBtn = CreateStyledButton("GuardBtn", botPanel.transform, "ЗАЩИТА", new Vector2(325, -24), new Vector2(210, 52)).GetComponent<Button>();
+        battleUI.guardBtn = CreateStyledButton("GuardBtn", botPanel.transform, "[4] ЗАЩИТА", new Vector2(325, -24), new Vector2(210, 52)).GetComponent<Button>();
         UnityEditor.Events.UnityEventTools.AddPersistentListener(battleUI.guardBtn.onClick, battleUI.OnGuardClicked);
 
-        battleUI.fleeBtn = CreateStyledButton("FleeBtn", botPanel.transform, "ПОБЕГ", new Vector2(495, -24), new Vector2(115, 52)).GetComponent<Button>();
+        battleUI.fleeBtn = CreateStyledButton("FleeBtn", botPanel.transform, "[5] ПОБЕГ", new Vector2(495, -24), new Vector2(115, 52)).GetComponent<Button>();
         UnityEditor.Events.UnityEventTools.AddPersistentListener(battleUI.fleeBtn.onClick, battleUI.OnFleeClicked);
 
-        // Submenu Overlay
+        var hintTxt = CreateTMP("BattleHotkeysHint", botPanel.transform, "Цель: [A / D]  |  Действие: [1-5]  |  Отмена: [Esc]", 12, TextAlignmentOptions.Center, new Vector2(270, -68), new Vector2(540, 20));
+        hintTxt.color = new Color(0.68f, 0.66f, 0.72f, 0.9f);
+
+        // Submenu Overlay with ScrollRect
         GameObject subPanel = CreatePanel("SubmenuPanel", bRoot.transform, new Vector2(0, 30), new Vector2(620, 360));
         battleUI.submenuPanel = subPanel;
-        GameObject subCont = new GameObject("SubmenuContainer", typeof(RectTransform), typeof(VerticalLayoutGroup));
-        subCont.transform.SetParent(subPanel.transform, false);
-        subCont.GetComponent<RectTransform>().sizeDelta = new Vector2(560, 310);
-        subCont.GetComponent<VerticalLayoutGroup>().spacing = 6f;
-        subCont.GetComponent<VerticalLayoutGroup>().childControlHeight = false;
+        GameObject subScroll = new GameObject("SubmenuScrollView", typeof(RectTransform), typeof(Image), typeof(Mask), typeof(ScrollRect));
+        subScroll.transform.SetParent(subPanel.transform, false);
+        var subScrollRt = subScroll.GetComponent<RectTransform>();
+        subScrollRt.sizeDelta = new Vector2(570, 315);
+        subScroll.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.02f);
+        subScroll.GetComponent<Mask>().showMaskGraphic = false;
+
+        GameObject subCont = new GameObject("SubmenuContainer", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        subCont.transform.SetParent(subScroll.transform, false);
+        var subContRt = subCont.GetComponent<RectTransform>();
+        subContRt.anchorMin = new Vector2(0, 1); subContRt.anchorMax = new Vector2(1, 1);
+        subContRt.pivot = new Vector2(0.5f, 1); subContRt.anchoredPosition = Vector2.zero; subContRt.sizeDelta = Vector2.zero;
+        var subVlg = subCont.GetComponent<VerticalLayoutGroup>();
+        subVlg.spacing = 6f; subVlg.childAlignment = TextAnchor.UpperCenter;
+        subVlg.childControlHeight = false; subVlg.childForceExpandHeight = false;
+        subCont.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        var subSr = subScroll.GetComponent<ScrollRect>();
+        subSr.content = subContRt; subSr.viewport = subScrollRt;
+        subSr.horizontal = false; subSr.vertical = true; subSr.scrollSensitivity = 28f;
+        subSr.movementType = ScrollRect.MovementType.Clamped;
+
         battleUI.submenuContainer = subCont.transform;
         battleUI.submenuButtonPrefab = prefabs.submenuBtn;
         subPanel.SetActive(false);
+
+        // Smooth Scene Fade-In Overlay (non-blocking)
+        GameObject fadeGo = new GameObject("SceneFadeOverlay", typeof(RectTransform), typeof(Image));
+        fadeGo.transform.SetParent(canvasObj.transform, false);
+        var fadeRt = fadeGo.GetComponent<RectTransform>();
+        fadeRt.anchorMin = Vector2.zero; fadeRt.anchorMax = Vector2.one; fadeRt.offsetMin = Vector2.zero; fadeRt.offsetMax = Vector2.zero;
+        var fadeImg = fadeGo.GetComponent<Image>();
+        fadeImg.color = Color.black;
+        fadeImg.raycastTarget = false;
+        hud.fadeOverlay = fadeImg;
 
         // Battle Victory Banner
         GameObject vBan = CreatePanel("VictoryBanner", bRoot.transform, new Vector2(0, 40), new Vector2(540, 220));
@@ -991,6 +1105,9 @@ public class GameProjectBuilder
         am.sfxGameOver = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/GameOver.ogg");
         am.sfxMenuCursor = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/MenuCursor.ogg");
         am.sfxMenuConfirm = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/MenuConfirm.ogg");
+        am.sfxShot = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Shot.ogg");
+        am.sfxGuard = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Guard.ogg");
+        am.sfxEquip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Equip.ogg");
     }
 
     private static void CreateEventSystem()
