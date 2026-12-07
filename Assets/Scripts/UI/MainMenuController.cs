@@ -27,6 +27,7 @@ namespace AshenCrown.UI
 
         public void OnPlayClicked()
         {
+            AudioManager.Instance?.PlayMenuConfirm();
             var session = GameSession.EnsureExists();
             session.ResetNewGame();
             SceneManager.LoadScene("Loc1_AshenWoods");
@@ -34,6 +35,7 @@ namespace AshenCrown.UI
 
         public void OnToggleGuideClicked()
         {
+            AudioManager.Instance?.PlayMenuCursor();
             if (guidePanel != null)
             {
                 guidePanel.SetActive(!guidePanel.activeSelf);

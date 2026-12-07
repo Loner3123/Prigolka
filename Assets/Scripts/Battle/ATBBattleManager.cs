@@ -172,8 +172,8 @@ namespace AshenCrown.Battle
 
             if (AudioManager.Instance != null)
             {
-                if (IsBossBattle) AudioManager.Instance.PlayBossMusic();
-                else AudioManager.Instance.PlayBattleMusic();
+                if (IsBossBattle) AudioManager.Instance.PlayBossMusic(currentLocation, 1);
+                else AudioManager.Instance.PlayBattleMusic(currentLocation);
             }
 
             BattleUIController.Instance?.OpenBattle(currentLocation, enemies, introText);
@@ -512,6 +512,7 @@ namespace AshenCrown.Battle
             boss.atbGauge = 0f;
             boss.isChargingUltimate = false;
             AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxDismember);
+            AudioManager.Instance?.PlayBossMusic(4, boss.bossPhase);
 
             if (boss.bossPhase == 2)
             {
@@ -689,14 +690,14 @@ namespace AshenCrown.Battle
 
                 BattleUIController.Instance?.ShowVictoryBanner(totalXpEarned, lvlUp, () =>
                 {
-                    AudioManager.Instance?.PlayExploreMusic();
+                    AudioManager.Instance?.PlayExploreMusic(currentLocation);
                     onBattleCompleteCallback?.Invoke();
                 });
             }
             else
             {
                 BattleUIController.Instance?.CloseBattle();
-                AudioManager.Instance?.PlayExploreMusic();
+                AudioManager.Instance?.PlayExploreMusic(currentLocation);
                 onBattleCompleteCallback?.Invoke();
             }
         }

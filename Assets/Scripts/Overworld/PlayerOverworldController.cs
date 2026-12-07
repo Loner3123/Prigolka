@@ -61,7 +61,7 @@ namespace AshenCrown.Overworld
 
             if (AudioManager.Instance != null)
             {
-                AudioManager.Instance.PlayExploreMusic();
+                AudioManager.Instance.PlayExploreMusic(locationIndex);
             }
         }
 

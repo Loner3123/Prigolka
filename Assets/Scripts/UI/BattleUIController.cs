@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using AshenCrown.Audio;
 using AshenCrown.Battle;
 using AshenCrown.Core;
 using AshenCrown.Data;
@@ -222,7 +223,11 @@ namespace AshenCrown.UI
                 var btn = card.GetComponent<Button>();
                 if (btn != null)
                 {
-                    btn.onClick.AddListener(() => mgr.SelectTarget(capturedIdx));
+                    btn.onClick.AddListener(() =>
+                    {
+                        AudioManager.Instance?.PlayMenuCursor();
+                        mgr.SelectTarget(capturedIdx);
+                    });
                 }
             }
         }
@@ -293,6 +298,7 @@ namespace AshenCrown.UI
 
         public void OnSkillsClicked()
         {
+            AudioManager.Instance?.PlayMenuCursor();
             if (submenuPanel == null) return;
             if (submenuPanel.activeSelf) { CloseSubmenu(); return; }
 
@@ -313,6 +319,7 @@ namespace AshenCrown.UI
 
         public void OnItemsClicked()
         {
+            AudioManager.Instance?.PlayMenuCursor();
             if (submenuPanel == null) return;
             if (submenuPanel.activeSelf) { CloseSubmenu(); return; }
 
@@ -375,6 +382,7 @@ namespace AshenCrown.UI
 
         public void OnVictoryContinueClicked()
         {
+            AudioManager.Instance?.PlayMenuConfirm();
             if (victoryBanner != null) victoryBanner.SetActive(false);
             CloseBattle();
             onVictoryContinue?.Invoke();

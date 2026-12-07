@@ -944,10 +944,37 @@ public class GameProjectBuilder
     {
         GameObject go = new GameObject("AudioManager");
         var am = go.AddComponent<AudioManager>();
-        am.menuMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/MenuTheme.wav");
-        am.exploreMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/ExploreTheme.wav");
-        am.battleMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/BattleTheme.wav");
-        am.bossMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/BossTheme.wav");
+        am.menuMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/MenuTheme_Alice.mp3");
+
+        am.exploreMusicByLoc = new[]
+        {
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc1_Explore.mp3"),
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc2_Explore.mp3"),
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc3_Explore.mp3"),
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc4_Explore.mp3")
+        };
+
+        am.battleMusicByLoc = new[]
+        {
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc1_Battle.ogg"),
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc2_Battle.mp3"),
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc3_Battle.mp3"),
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc4_Battle.ogg")
+        };
+
+        am.bossMusicByLoc = new[]
+        {
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc1_Boss.mp3"),
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc2_Boss.mp3"),
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc3_Boss.mp3")
+        };
+
+        am.boss4PhaseMusic = new[]
+        {
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc4_BossPhase1.mp3"),
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc4_BossPhase2.mp3"),
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc4_BossPhase3.mp3")
+        };
 
         am.sfxAttack = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Attack.wav");
         am.sfxEnemyHit = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/EnemyHit.wav");
@@ -958,6 +985,8 @@ public class GameProjectBuilder
         am.sfxLevelUp = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/LevelUp.wav");
         am.sfxVictory = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Victory.wav");
         am.sfxGameOver = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/GameOver.wav");
+        am.sfxMenuCursor = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/MenuCursor.wav");
+        am.sfxMenuConfirm = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/MenuConfirm.wav");
     }
 
     private static void CreateEventSystem()

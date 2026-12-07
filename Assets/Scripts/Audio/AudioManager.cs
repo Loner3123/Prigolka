@@ -1,9 +1,10 @@
 using UnityEngine;
+using AshenCrown.Core;
 
 namespace AshenCrown.Audio
 {
     /// <summary>
-    /// Управляет фоновой музыкой (BGM) и звуковыми эффектами (SFX) через два AudioSource.
+    /// Управляет музыкой каждой локации, боёв, 3 фаз финального босса и звуковыми эффектами (SFX).
     /// </summary>
     public class AudioManager : MonoBehaviour
     {
@@ -13,11 +14,12 @@ namespace AshenCrown.Audio
         public AudioSource bgmSource;
         public AudioSource sfxSource;
 
-        [Header("Музыкальные темы (BGM)")]
+        [Header("Музыка меню и локаций (BGM)")]
         public AudioClip menuMusic;
-        public AudioClip exploreMusic;
-        public AudioClip battleMusic;
-        public AudioClip bossMusic;
+        public AudioClip[] exploreMusicByLoc; // 0..3 -> Loc 1..4
+        public AudioClip[] battleMusicByLoc;  // 0..3 -> Loc 1..4
+        public AudioClip[] bossMusicByLoc;    // 0..2 -> Loc 1..3
+        public AudioClip[] boss4PhaseMusic;   // 0..2 -> Phase 1..3
 
         [Header("Звуковые эффекты (SFX)")]
         public AudioClip sfxAttack;
@@ -29,6 +31,8 @@ namespace AshenCrown.Audio
         public AudioClip sfxLevelUp;
         public AudioClip sfxVictory;
         public AudioClip sfxGameOver;
+        public AudioClip sfxMenuCursor;
+        public AudioClip sfxMenuConfirm;
 
         void Awake()
         {
@@ -50,7 +54,7 @@ namespace AshenCrown.Audio
             {
                 sfxSource = gameObject.AddComponent<AudioSource>();
                 sfxSource.loop = false;
-                sfxSource.volume = 0.7f;
+                sfxSource.volume = 0.78f;
             }
         }
 
@@ -63,9 +67,46 @@ namespace AshenCrown.Audio
         }
 
         public void PlayMenuMusic() => PlayMusic(menuMusic);
-        public void PlayExploreMusic() => PlayMusic(exploreMusic);
-        public void PlayBattleMusic() => PlayMusic(battleMusic);
-        public void PlayBossMusic() => PlayMusic(bossMusic);
+
+        public void PlayExploreMusic()
+        {
+            int loc = GameSession.Instance != null ? GameSession.Instance.currentLocationIndex : 1;
+            PlayExploreMusic(loc);
+        }
+
+        public void PlayExploreMusic(int locIndex)
+        {
+            int idx = Mathf.Clamp(locIndex - 1, 0, exploreMusicByLoc != null ? exploreMusicByLoc.Length - 1 : 0);
+            if (exploreMusicByLoc != null && idx < exploreMusicByLoc.Length)
+            {
+                PlayMusic(exploreMusicByLoc[idx]);
+            }
+        }
+
+        public void PlayBattleMusic(int locIndex = 1)
+        {
+            int idx = Mathf.Clamp(locIndex - 1, 0, battleMusicByLoc != null ? battleMusicByLoc.Length - 1 : 0);
+            if (battleMusicByLoc != null && idx < battleMusicByLoc.Length)
+            {
+                PlayMusic(battleMusicByLoc[idx]);
+            }
+        }
+
+        public void PlayBossMusic(int locIndex = 1, int phase = 1)
+        {
+            if (locIndex == 4 && boss4PhaseMusic != null && boss4PhaseMusic.Length > 0)
+            {
+                int pIdx = Mathf.Clamp(phase - 1, 0, boss4PhaseMusic.Length - 1);
+                PlayMusic(boss4PhaseMusic[pIdx]);
+                return;
+            }
+
+            int idx = Mathf.Clamp(locIndex - 1, 0, bossMusicByLoc != null ? bossMusicByLoc.Length - 1 : 0);
+            if (bossMusicByLoc != null && idx < bossMusicByLoc.Length)
+            {
+                PlayMusic(bossMusicByLoc[idx]);
+            }
+        }
 
         public void PlaySFX(AudioClip clip)
         {
@@ -74,5 +115,8 @@ namespace AshenCrown.Audio
                 sfxSource.PlayOneShot(clip);
             }
         }
+
+        public void PlayMenuCursor() => PlaySFX(sfxMenuCursor);
+        public void PlayMenuConfirm() => PlaySFX(sfxMenuConfirm);
     }
 }
