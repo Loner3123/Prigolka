@@ -20,6 +20,7 @@ public class GameProjectBuilder
     private static TMP_FontAsset mainFont;
     private static Sprite uiPanelSprite;
     private static Sprite uiButtonSprite;
+    private static Sprite uiBarFillSprite;
     private static Material particleMat;
 
     [MenuItem("Tools/Build Full JRPG (Ashen Crown) + EXE")]
@@ -187,6 +188,7 @@ public class GameProjectBuilder
 
         uiPanelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/ArtAssets/UI/GothicPanel.png");
         uiButtonSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/ArtAssets/UI/GothicButton.png");
+        uiBarFillSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/ArtAssets/UI/BarFillWhite.png");
 
         // Ensure subfolders exist in AssetDatabase
         foreach (string folder in new[] { "Assets/Prefabs/Effects", "Assets/Prefabs/Overworld", "Assets/Prefabs/UI", "Assets/Animations/Player", "Assets/Animations/Battle" })
@@ -1486,8 +1488,8 @@ public class GameProjectBuilder
         frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one;
         frt.offsetMin = new Vector2(2, 2); frt.offsetMax = new Vector2(-2, -2);
         var img = fill.GetComponent<Image>();
-        // Filled image requires a Sprite! Use uiPanelSprite so fillAmount works reliably!
-        img.sprite = uiPanelSprite;
+        // Glossy white bar sprite so HP/MP/ATB/Danger tint colors render vibrantly!
+        img.sprite = uiBarFillSprite != null ? uiBarFillSprite : uiPanelSprite;
         img.type = Image.Type.Filled;
         img.fillMethod = Image.FillMethod.Horizontal;
         img.color = fillColor;
