@@ -976,17 +976,17 @@ public class GameProjectBuilder
             AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/BGM/Loc4_BossPhase3.mp3")
         };
 
-        am.sfxAttack = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Attack.wav");
-        am.sfxEnemyHit = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/EnemyHit.wav");
-        am.sfxDismember = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Dismember.wav");
-        am.sfxHeal = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Heal.wav");
-        am.sfxEncounter = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Encounter.wav");
-        am.sfxChest = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/ChestOpen.wav");
-        am.sfxLevelUp = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/LevelUp.wav");
-        am.sfxVictory = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Victory.wav");
-        am.sfxGameOver = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/GameOver.wav");
-        am.sfxMenuCursor = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/MenuCursor.wav");
-        am.sfxMenuConfirm = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/MenuConfirm.wav");
+        am.sfxAttack = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Attack.ogg");
+        am.sfxEnemyHit = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/EnemyHit.ogg");
+        am.sfxDismember = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Dismember.ogg");
+        am.sfxHeal = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Heal.ogg");
+        am.sfxEncounter = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Encounter.ogg");
+        am.sfxChest = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/ChestOpen.ogg");
+        am.sfxLevelUp = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/LevelUp.ogg");
+        am.sfxVictory = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Victory.ogg");
+        am.sfxGameOver = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/GameOver.ogg");
+        am.sfxMenuCursor = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/MenuCursor.ogg");
+        am.sfxMenuConfirm = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/MenuConfirm.ogg");
     }
 
     private static void CreateEventSystem()
