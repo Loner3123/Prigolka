@@ -131,7 +131,11 @@ public class GameProjectBuilder
                 imp.textureType = TextureImporterType.Sprite;
                 imp.spriteImportMode = SpriteImportMode.Single;
                 imp.spritePixelsPerUnit = 64f;
-                imp.filterMode = FilterMode.Point;
+                bool isHandDrawn = unityPath.Contains("/Enemies/")
+                    || unityPath.Contains("/Bosses/")
+                    || unityPath.Contains("/BattleBackgrounds/")
+                    || unityPath.Contains("HeroPortrait");
+                imp.filterMode = isHandDrawn ? FilterMode.Bilinear : FilterMode.Point;
                 imp.textureCompression = TextureImporterCompression.Uncompressed;
                 imp.SaveAndReimport();
             }
@@ -320,20 +324,20 @@ public class GameProjectBuilder
 
         // UI Prefabs: Enemy Card
         GameObject card = new GameObject("EnemyCardPrefab", typeof(RectTransform), typeof(Image), typeof(Button));
-        card.GetComponent<RectTransform>().sizeDelta = new Vector2(210, 230);
+        card.GetComponent<RectTransform>().sizeDelta = new Vector2(240, 250);
         card.GetComponent<Image>().color = new Color(0.10f, 0.09f, 0.13f, 0.9f);
 
         GameObject eSprite = new GameObject("EnemySprite", typeof(RectTransform), typeof(Image));
         eSprite.transform.SetParent(card.transform, false);
         var esRt = eSprite.GetComponent<RectTransform>();
-        esRt.anchorMin = new Vector2(0.5f, 0.55f); esRt.anchorMax = new Vector2(0.5f, 0.55f);
-        esRt.sizeDelta = new Vector2(128, 128);
+        esRt.anchorMin = new Vector2(0.5f, 0.56f); esRt.anchorMax = new Vector2(0.5f, 0.56f);
+        esRt.sizeDelta = new Vector2(180, 165);
         eSprite.GetComponent<Image>().preserveAspect = true;
 
-        var nameTxt = CreateTMP("NameText", card.transform, "Enemy", 15, TextAlignmentOptions.Center, new Vector2(0, 92), new Vector2(195, 32));
-        CreateBar("HpBarBg", "HpFill", card.transform, new Vector2(0, -64), new Vector2(180, 14), new Color(0.75f, 0.12f, 0.16f, 1f));
-        CreateTMP("HpText", card.transform, "100/100", 12, TextAlignmentOptions.Center, new Vector2(0, -64), new Vector2(180, 16));
-        CreateBar("AtbBarBg", "AtbFill", card.transform, new Vector2(0, -86), new Vector2(180, 10), new Color(0.85f, 0.72f, 0.25f, 1f));
+        var nameTxt = CreateTMP("NameText", card.transform, "Enemy", 15, TextAlignmentOptions.Center, new Vector2(0, 102), new Vector2(225, 32));
+        CreateBar("HpBarBg", "HpFill", card.transform, new Vector2(0, -76), new Vector2(205, 14), new Color(0.75f, 0.12f, 0.16f, 1f));
+        CreateTMP("HpText", card.transform, "100/100", 12, TextAlignmentOptions.Center, new Vector2(0, -76), new Vector2(205, 16));
+        CreateBar("AtbBarBg", "AtbFill", card.transform, new Vector2(0, -98), new Vector2(205, 10), new Color(0.85f, 0.72f, 0.25f, 1f));
 
         pack.enemyCard = PrefabUtility.SaveAsPrefabAsset(card, "Assets/Prefabs/UI/EnemyCardPrefab.prefab");
         UnityEngine.Object.DestroyImmediate(card);
@@ -425,8 +429,8 @@ public class GameProjectBuilder
         var bgRt = bgImgObj.GetComponent<RectTransform>();
         bgRt.anchorMin = Vector2.zero; bgRt.anchorMax = Vector2.one; bgRt.sizeDelta = Vector2.zero;
         var bgImg = bgImgObj.GetComponent<Image>();
-        bgImg.sprite = LoadSprite("Assets/ArtAssets/BattleBackgrounds/BattleBg_Loc4.png");
-        bgImg.color = new Color(0.45f, 0.4f, 0.45f, 1f);
+        bgImg.sprite = LoadSprite("Assets/ArtAssets/BattleBackgrounds/MainMenuBg.png");
+        bgImg.color = new Color(0.58f, 0.52f, 0.58f, 1f);
 
         // Title
         ctrl.titleText = CreateTMP("TitleText", canvasObj.transform, "ASHEN CROWN\n<size=24><color=#cc6666>Пепельная Корона — Dark Fantasy ATB JRPG</color></size>", 58, TextAlignmentOptions.Center, new Vector2(0, 155), new Vector2(960, 140));
