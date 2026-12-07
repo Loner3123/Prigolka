@@ -611,22 +611,29 @@ public class GameProjectBuilder
 
     private static void BuildLocationMap(int locIndex, PrefabPack prefabs)
     {
-        Sprite groundA = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_GroundA.png");
-        Sprite groundB = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_GroundB.png");
-        Sprite pathSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_Path.png");
-        Sprite encSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_Encounter.png");
+        Sprite floorMapSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_FloorMap.png");
         Sprite wallTopSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_WallTop.png");
         Sprite wallFrontSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_WallFront.png");
 
         GameObject mapRoot = new GameObject("EnvironmentMap");
-        int halfW = 16, halfH = 9;
 
-        System.Func<int, int, bool> isWallCell = (gx, gy) =>
+        // Single seamless pre-composited RPG Floor + Roads + Shadows + Decals
+        GameObject floorObj = new GameObject($"Loc{locIndex}_FloorMap");
+        floorObj.transform.SetParent(mapRoot.transform, false);
+        floorObj.transform.position = Vector3.zero;
+        var fsr = floorObj.AddComponent<SpriteRenderer>();
+        fsr.sprite = floorMapSp;
+        fsr.sortingLayerName = "Floor";
+        fsr.sortingOrder = -100;
+
+        int halfW = 16, halfH = 9;
+        System.Func<int, int, bool> isDungeonWallCell = (gx, gy) =>
         {
             if (gx == -halfW || gx == halfW || gy == -halfH || gy == halfH) return true;
+            if (locIndex == 1) return false;
             if (gx == -7 && Mathf.Abs(gy) >= 2 && Mathf.Abs(gy) <= 6) return true;
             if (gx == 1 && Mathf.Abs(gy) >= 2 && Mathf.Abs(gy) <= 6) return true;
-            if (gx == 9 && Mathf.Abs(gy) >= 3 && Mathf.Abs(gy) <= 7) return true;
+            if (gx == 8 && Mathf.Abs(gy) >= 3 && Mathf.Abs(gy) <= 7) return true;
             return false;
         };
 
@@ -634,88 +641,73 @@ public class GameProjectBuilder
         {
             for (int gy = -halfH; gy <= halfH; gy++)
             {
-                if (isWallCell(gx, gy))
+                if (!isDungeonWallCell(gx, gy)) continue;
+
+                if (locIndex == 1)
                 {
-                    bool southOpen = (gy > -halfH) && !isWallCell(gx, gy - 1);
-                    CreateTileObj("Wall", southOpen ? wallFrontSp : wallTopSp, "Interactables", new Vector3(gx, gy, 0f), mapRoot.transform, true);
+                    // Loc 1 outer boundary collider (visually framed by dense tree clusters below!)
+                    GameObject bCol = new GameObject("ForestBoundary");
+                    bCol.transform.SetParent(mapRoot.transform, false);
+                    bCol.transform.position = new Vector3(gx, gy, 0f);
+                    bCol.AddComponent<BoxCollider2D>();
                 }
                 else
                 {
-                    // Main road from West Sanctuary -> East Boss Arena + side branches to chests/shrine/bonfire
-                    bool isMainRoad = (Mathf.Abs(gy) <= 1 && gx >= -14 && gx <= 14)
-                        || (gx == -13 && gy >= 0 && gy <= 4)
-                        || (gx == -3 && Mathf.Abs(gy) <= 7)
-                        || (gx == 5 && Mathf.Abs(gy) <= 7)
-                        || (gx == 1 && gy <= 0 && gy >= -7 && locIndex == 3)
-                        || (gx >= 11 && gx <= 14 && Mathf.Abs(gy) <= 2);
-
-                    bool isEncounterPatch = !isMainRoad && (
-                        (gx >= -6 && gx <= 0 && gy >= -5 && gy <= 5) ||
-                        (gx >= 2 && gx <= 8 && gy >= -5 && gy <= 5));
-
-                    Sprite tileSp;
-                    if (isMainRoad) tileSp = pathSp;
-                    else if (isEncounterPatch) tileSp = encSp;
-                    else
-                    {
-                        int hash = Mathf.Abs(gx * 73856093 ^ gy * 19349663 ^ (locIndex * 83492791));
-                        tileSp = (hash % 100) < 28 ? groundB : groundA;
-                    }
-
-                    CreateTileObj("Ground", tileSp, "Floor", new Vector3(gx, gy, 0f), mapRoot.transform, false);
+                    bool southOpen = (gy > -halfH) && !isDungeonWallCell(gx, gy - 1);
+                    CreateTileObj("Wall", southOpen ? wallFrontSp : wallTopSp, "Interactables", new Vector3(gx, gy, 0f), mapRoot.transform, true);
                 }
             }
         }
 
-        // Decorative Black Souls II Props per Location
+        // Dense Tree Line & Decorative Black Souls II Props per Location
         PlaceLocationProps(locIndex, mapRoot.transform);
 
         // Encounter Zone Triggers
         CreateEncounterZone("EncounterZone_West", new Vector3(-3f, 0f, 0f), new Vector2(6.5f, 7.5f), 11f + locIndex * 1.5f, mapRoot.transform);
-        CreateEncounterZone("EncounterZone_East", new Vector3(5f, 0f, 0f), new Vector2(6.5f, 7.5f), 12f + locIndex * 1.5f, mapRoot.transform);
+        CreateEncounterZone("EncounterZone_East", new Vector3(4.5f, 0f, 0f), new Vector2(6.5f, 7.5f), 12f + locIndex * 1.5f, mapRoot.transform);
 
         // Bonfire at safe west sanctuary
         var bf = (GameObject)PrefabUtility.InstantiatePrefab(prefabs.bonfire, mapRoot.transform);
-        bf.transform.position = new Vector3(-13f, 3.5f, 0f);
+        bf.transform.position = new Vector3(-13f, 3.6f, 0f);
         bf.GetComponent<OverworldInteractable>().uniqueId = $"bonfire_loc{locIndex}";
 
-        // Lore Note near start giving boss tip
+        // Lore Note Pedestal near start giving boss tip
         var note = (GameObject)PrefabUtility.InstantiatePrefab(prefabs.loreNote, mapRoot.transform);
-        note.transform.position = new Vector3(-10.5f, -2.5f, 0f);
+        note.transform.position = new Vector3(-10.5f, -2.3f, 0f);
         note.GetComponent<OverworldInteractable>().loreMessage = GetBossLoreHint(locIndex);
 
         if (locIndex == 1)
         {
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc1_chest_sword", "executioner_blade", 1, new Vector3(-3f, -7f, 0f));
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc1_chest_flask", "crimson_flask", 2, new Vector3(5f, 7f, 0f));
-            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 1, "boss_1", "Assets/ArtAssets/Environment/Boss1_Overworld.png", new Vector3(12.5f, 0f, 0f));
-            PlacePortal(prefabs.portal, mapRoot.transform, 1, 2, "Loc2_FleshCatacombs", new Vector3(14.5f, 0f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc1_chest_sword", "executioner_blade", 1, new Vector3(-3f, -6.8f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc1_chest_flask", "crimson_flask", 2, new Vector3(5f, 6.8f, 0f));
+            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 1, "boss_1", "Assets/ArtAssets/Environment/Boss1_Overworld.png", new Vector3(11.3f, 0f, 0f));
+            PlacePortal(prefabs.portal, mapRoot.transform, 1, 2, "Loc2_FleshCatacombs", new Vector3(14.3f, 0f, 0f));
         }
         else if (locIndex == 2)
         {
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc2_chest_halberd", "blood_halberd", 1, new Vector3(-3f, 7f, 0f));
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc2_chest_armor", "crypt_plate", 1, new Vector3(5f, -7f, 0f));
-            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 2, "boss_2", "Assets/ArtAssets/Environment/Boss2_Overworld.png", new Vector3(12.5f, 0f, 0f));
-            PlacePortal(prefabs.portal, mapRoot.transform, 2, 3, "Loc3_SunkenCathedral", new Vector3(14.5f, 0f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc2_chest_halberd", "blood_halberd", 1, new Vector3(-3f, 6.8f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc2_chest_armor", "crypt_plate", 1, new Vector3(5f, -6.8f, 0f));
+            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 2, "boss_2", "Assets/ArtAssets/Environment/Boss2_Overworld.png", new Vector3(11.3f, 0f, 0f));
+            PlacePortal(prefabs.portal, mapRoot.transform, 2, 3, "Loc3_SunkenCathedral", new Vector3(14.3f, 0f, 0f));
         }
         else if (locIndex == 3)
         {
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc3_chest_vestment", "cathedral_vestment", 1, new Vector3(-3f, 7f, 0f));
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc3_chest_urn", "fire_urn", 2, new Vector3(5f, 7f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc3_chest_vestment", "cathedral_vestment", 1, new Vector3(-3f, 6.8f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc3_chest_urn", "fire_urn", 2, new Vector3(5f, 6.8f, 0f));
 
             var shrine = (GameObject)PrefabUtility.InstantiatePrefab(prefabs.relicShrine, mapRoot.transform);
             shrine.transform.position = new Vector3(1f, -7.2f, 0f);
             shrine.GetComponent<OverworldInteractable>().uniqueId = "shrine_silver_blade";
 
-            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 3, "boss_3", "Assets/ArtAssets/Environment/Boss3_Overworld.png", new Vector3(12.5f, 0f, 0f));
-            PlacePortal(prefabs.portal, mapRoot.transform, 3, 4, "Loc4_AbyssalThrone", new Vector3(14.5f, 0f, 0f));
+            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 3, "boss_3", "Assets/ArtAssets/Environment/Boss3_Overworld.png", new Vector3(11.3f, 0f, 0f));
+            PlacePortal(prefabs.portal, mapRoot.transform, 3, 4, "Loc4_AbyssalThrone", new Vector3(14.3f, 0f, 0f));
         }
         else if (locIndex == 4)
         {
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_greatsword", "ashen_greatsword", 1, new Vector3(-3f, 7f, 0f));
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_carapace", "abyssal_carapace", 1, new Vector3(5f, -7f, 0f));
-            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_elixir", "lucidity_elixir", 2, new Vector3(1f, 7f, 0f));
-            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 4, "boss_4", "Assets/ArtAssets/Environment/Boss4_Overworld.png", new Vector3(12.5f, 0f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_greatsword", "ashen_greatsword", 1, new Vector3(-3f, 6.8f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_carapace", "abyssal_carapace", 1, new Vector3(5f, -6.8f, 0f));
+            PlaceChest(prefabs.chest, mapRoot.transform, "loc4_chest_elixir", "lucidity_elixir", 2, new Vector3(-3f, -6.8f, 0f));
+            PlaceBoss(prefabs.bossOverworld, mapRoot.transform, 4, "boss_4", "Assets/ArtAssets/Environment/Boss4_Overworld.png", new Vector3(11.3f, 0f, 0f));
         }
     }
 
@@ -723,76 +715,93 @@ public class GameProjectBuilder
     {
         if (locIndex == 1)
         {
-            PlaceProp("Prop_TreeCluster", new Vector3(-14.3f, 6.8f, 0f), parent, true);
-            PlaceProp("Prop_TreeCluster", new Vector3(-11.2f, 7.1f, 0f), parent, true);
-            PlaceProp("Prop_TreeCluster", new Vector3(-14.3f, -6.8f, 0f), parent, true);
-            PlaceProp("Prop_TreeCluster", new Vector3(11.3f, 6.8f, 0f), parent, true);
-            PlaceProp("Prop_TreeCluster", new Vector3(11.3f, -6.8f, 0f), parent, true);
-            PlaceProp("Prop_DeadTree", new Vector3(-8.8f, 5.4f, 0f), parent, true);
-            PlaceProp("Prop_TallDeadTree", new Vector3(-5.2f, 6.6f, 0f), parent, true);
-            PlaceProp("Prop_TallDeadTree", new Vector3(7.2f, -6.4f, 0f), parent, true);
-            PlaceProp("Prop_Grave", new Vector3(-9.5f, 3.6f, 0f), parent, true);
-            PlaceProp("Prop_Grave", new Vector3(-8.8f, -4.5f, 0f), parent, true);
+            // Dense dark forest canopy perimeter + woodland dividers
+            for (float x = -15.5f; x <= 15.5f; x += 2.2f)
+            {
+                PlaceProp("Prop_TreeCluster", new Vector3(x, 8.6f, 0f), parent, false);
+                PlaceProp("Prop_TreeCluster", new Vector3(x, -8.3f, 0f), parent, false);
+            }
+            for (float y = -6.5f; y <= 6.5f; y += 2.2f)
+            {
+                PlaceProp("Prop_TreeCluster", new Vector3(-15.5f, y, 0f), parent, false);
+                PlaceProp("Prop_TreeCluster", new Vector3(15.6f, y, 0f), parent, false);
+            }
+            // Woodland dividers separating sanctuary / clearings / boss glade
+            foreach (var p in new[] {
+                new Vector3(-7.0f, 5.8f, 0f), new Vector3(-7.0f, 3.6f, 0f),
+                new Vector3(-7.0f, -3.6f, 0f), new Vector3(-7.0f, -5.8f, 0f),
+                new Vector3(1.0f, 5.8f, 0f), new Vector3(1.0f, 3.6f, 0f),
+                new Vector3(1.0f, -3.6f, 0f), new Vector3(1.0f, -5.8f, 0f),
+                new Vector3(8.2f, 5.2f, 0f), new Vector3(8.2f, -5.2f, 0f)
+            })
+            {
+                PlaceProp("Prop_TreeCluster", p, parent, true);
+            }
+
+            PlaceProp("Prop_DeadTree", new Vector3(-9.5f, 5.2f, 0f), parent, true);
+            PlaceProp("Prop_DeadTree", new Vector3(-4.8f, 6.2f, 0f), parent, true);
+            PlaceProp("Prop_TallDeadTree", new Vector3(6.8f, -5.8f, 0f), parent, true);
+            PlaceProp("Prop_Grave", new Vector3(-10.2f, 4.0f, 0f), parent, true);
+            PlaceProp("Prop_Grave", new Vector3(-8.8f, -5.0f, 0f), parent, true);
             PlaceProp("Prop_Grave", new Vector3(3.2f, -6.2f, 0f), parent, true);
-            PlaceProp("Prop_Signpost", new Vector3(-10.8f, 1.4f, 0f), parent, true);
-            PlaceProp("Prop_Lamp", new Vector3(-11.5f, 3.3f, 0f), parent, true, "Warm");
-            PlaceProp("Prop_Lamp", new Vector3(10.5f, 2.2f, 0f), parent, false, "Warm");
-            PlaceProp("Prop_GrassTuft", new Vector3(-5.5f, 3.2f, 0f), parent, false);
-            PlaceProp("Prop_GrassTuft", new Vector3(-1.5f, -3.5f, 0f), parent, false);
-            PlaceProp("Prop_GrassTuft", new Vector3(6.8f, 2.5f, 0f), parent, false);
+            PlaceProp("Prop_Lamp", new Vector3(-11.4f, 3.5f, 0f), parent, true, "Warm");
+            PlaceProp("Prop_Lamp", new Vector3(10.0f, 2.5f, 0f), parent, false, "Warm");
+            PlaceProp("Prop_Lamp", new Vector3(10.0f, -2.5f, 0f), parent, false, "Warm");
         }
         else if (locIndex == 2)
         {
             PlaceProp("Prop_Cage", new Vector3(-14.2f, 6.6f, 0f), parent, true);
             PlaceProp("Prop_Cage", new Vector3(-10.5f, 6.6f, 0f), parent, true);
             PlaceProp("Prop_Cage", new Vector3(11.2f, 5.8f, 0f), parent, true);
-            PlaceProp("Prop_Pillar", new Vector3(-8.5f, 2.4f, 0f), parent, true);
-            PlaceProp("Prop_Pillar", new Vector3(-8.5f, -2.4f, 0f), parent, true);
-            PlaceProp("Prop_Pillar", new Vector3(8.5f, 2.4f, 0f), parent, true);
-            PlaceProp("Prop_Pillar", new Vector3(8.5f, -2.4f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(-8.5f, 2.5f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(-8.5f, -2.5f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(6.5f, 2.8f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(6.5f, -2.8f, 0f), parent, true);
             PlaceProp("Prop_RitualTable", new Vector3(11.2f, -5.6f, 0f), parent, true);
-            PlaceProp("Prop_Sarcophagus", new Vector3(-14f, -6.2f, 0f), parent, true);
+            PlaceProp("Prop_Sarcophagus", new Vector3(-14.0f, -6.2f, 0f), parent, true);
             PlaceProp("Prop_SkullPile", new Vector3(-9.8f, -4.6f, 0f), parent, false);
             PlaceProp("Prop_Bones", new Vector3(-4.5f, -5.8f, 0f), parent, false);
-            PlaceProp("Prop_Bones", new Vector3(3.5f, 5.2f, 0f), parent, false);
-            PlaceProp("Prop_RockSpire", new Vector3(6.8f, 6.4f, 0f), parent, true);
-            PlaceProp("Prop_Candelabra", new Vector3(-11.5f, 3.2f, 0f), parent, false, "Red");
-            PlaceProp("Prop_Candelabra", new Vector3(10.5f, 2.2f, 0f), parent, false, "Red");
+            PlaceProp("Prop_Bones", new Vector3(3.2f, 5.2f, 0f), parent, false);
+            PlaceProp("Prop_Candelabra", new Vector3(-11.5f, 3.4f, 0f), parent, false, "Warm");
+            PlaceProp("Prop_Candelabra", new Vector3(9.8f, 2.4f, 0f), parent, false, "Red");
+            PlaceProp("Prop_Candelabra", new Vector3(9.8f, -2.4f, 0f), parent, false, "Red");
         }
         else if (locIndex == 3)
         {
             PlaceProp("Prop_AngelStatue", new Vector3(-10.5f, 6.2f, 0f), parent, true);
             PlaceProp("Prop_AngelStatue", new Vector3(-14.2f, 6.2f, 0f), parent, true);
-            PlaceProp("Prop_DragonStatue", new Vector3(11.0f, 5.4f, 0f), parent, true);
+            PlaceProp("Prop_GargoyleStatue", new Vector3(11.0f, 5.4f, 0f), parent, true);
             PlaceProp("Prop_GargoyleStatue", new Vector3(11.0f, -5.4f, 0f), parent, true);
-            PlaceProp("Prop_GargoyleStatue", new Vector3(-1.0f, -6.6f, 0f), parent, true);
-            PlaceProp("Prop_MossPillar", new Vector3(-8.5f, 2.4f, 0f), parent, true);
-            PlaceProp("Prop_MossPillar", new Vector3(-8.5f, -2.4f, 0f), parent, true);
-            PlaceProp("Prop_MossPillar", new Vector3(7.5f, 3.4f, 0f), parent, true);
-            PlaceProp("Prop_MossPillar", new Vector3(7.5f, -3.4f, 0f), parent, true);
+            PlaceProp("Prop_GargoyleStatue", new Vector3(-1.2f, -6.6f, 0f), parent, true);
+            PlaceProp("Prop_MossPillar", new Vector3(-8.5f, 2.5f, 0f), parent, true);
+            PlaceProp("Prop_MossPillar", new Vector3(-8.5f, -2.5f, 0f), parent, true);
+            PlaceProp("Prop_MossPillar", new Vector3(6.5f, 2.8f, 0f), parent, true);
+            PlaceProp("Prop_MossPillar", new Vector3(6.5f, -2.8f, 0f), parent, true);
             PlaceProp("Prop_Lectern", new Vector3(-10.5f, 2.8f, 0f), parent, true, "Blue");
             PlaceProp("Prop_Candelabra", new Vector3(-14.0f, 4.4f, 0f), parent, false, "Blue");
             PlaceProp("Prop_Candelabra", new Vector3(3.0f, -6.4f, 0f), parent, false, "Blue");
-            PlaceProp("Prop_Candelabra", new Vector3(10.6f, 2.2f, 0f), parent, false, "Blue");
-            PlaceProp("Prop_Candelabra", new Vector3(10.6f, -2.2f, 0f), parent, false, "Blue");
+            PlaceProp("Prop_Candelabra", new Vector3(9.8f, 2.4f, 0f), parent, false, "Blue");
+            PlaceProp("Prop_Candelabra", new Vector3(9.8f, -2.4f, 0f), parent, false, "Blue");
         }
         else
         {
             PlaceProp("Prop_Banner", new Vector3(-13.8f, 7.4f, 0f), parent, false);
             PlaceProp("Prop_Banner", new Vector3(-9.5f, 7.4f, 0f), parent, false);
-            PlaceProp("Prop_Banner", new Vector3(11.0f, 7.4f, 0f), parent, false);
+            PlaceProp("Prop_Banner", new Vector3(10.5f, 7.4f, 0f), parent, false);
             PlaceProp("Prop_Banner", new Vector3(13.8f, 7.4f, 0f), parent, false);
             PlaceProp("Prop_Sarcophagus", new Vector3(-14.0f, -6.2f, 0f), parent, true);
             PlaceProp("Prop_RitualTable", new Vector3(-10.2f, 5.8f, 0f), parent, true);
             PlaceProp("Prop_FallenPillar", new Vector3(-5.0f, -5.8f, 0f), parent, true);
-            PlaceProp("Prop_Pillar", new Vector3(-8.5f, 2.4f, 0f), parent, true);
-            PlaceProp("Prop_Pillar", new Vector3(-8.5f, -2.4f, 0f), parent, true);
-            PlaceProp("Prop_DragonStatue", new Vector3(11.0f, 4.8f, 0f), parent, true);
-            PlaceProp("Prop_DragonStatue", new Vector3(11.0f, -4.8f, 0f), parent, true);
-            PlaceProp("Prop_Candelabra", new Vector3(10.4f, 2.3f, 0f), parent, false, "Red");
-            PlaceProp("Prop_Candelabra", new Vector3(10.4f, -2.3f, 0f), parent, false, "Red");
-            PlaceProp("Prop_Candelabra", new Vector3(-11.4f, 2.8f, 0f), parent, false, "Warm");
-            PlaceProp("Prop_SkullPile", new Vector3(6.8f, 5.8f, 0f), parent, false);
+            PlaceProp("Prop_Pillar", new Vector3(-8.5f, 2.5f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(-8.5f, -2.5f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(6.5f, 2.8f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(6.5f, -2.8f, 0f), parent, true);
+            PlaceProp("Prop_GargoyleStatue", new Vector3(11.0f, 4.8f, 0f), parent, true);
+            PlaceProp("Prop_GargoyleStatue", new Vector3(11.0f, -4.8f, 0f), parent, true);
+            PlaceProp("Prop_Candelabra", new Vector3(9.8f, 2.4f, 0f), parent, false, "Red");
+            PlaceProp("Prop_Candelabra", new Vector3(9.8f, -2.4f, 0f), parent, false, "Red");
+            PlaceProp("Prop_Candelabra", new Vector3(-11.4f, 3.0f, 0f), parent, false, "Warm");
+            PlaceProp("Prop_SkullPile", new Vector3(9.6f, -6.2f, 0f), parent, false);
         }
     }
 
