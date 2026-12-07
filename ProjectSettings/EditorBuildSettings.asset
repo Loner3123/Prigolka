@@ -6,6 +6,18 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 9fc0d4010bbf28b4594072e72b8655ab
+    path: Assets/Scenes/MainMenu.unity
+    guid: db994e6961009024fa812799a712bce4
+  - enabled: 1
+    path: Assets/Scenes/Loc1_AshenWoods.unity
+    guid: 63eb98ebaed96a24da16708af15c2ad4
+  - enabled: 1
+    path: Assets/Scenes/Loc2_FleshCatacombs.unity
+    guid: f81ce24c1c76ce34e80c4ccc12612052
+  - enabled: 1
+    path: Assets/Scenes/Loc3_SunkenCathedral.unity
+    guid: 1fce6bf23def6474291bad54fa5c2ca1
+  - enabled: 1
+    path: Assets/Scenes/Loc4_AbyssalThrone.unity
+    guid: a4afd498f99b56442b6311ba2b924278
   m_configObjects: {}
