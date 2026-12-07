@@ -165,7 +165,9 @@ namespace AshenCrown.Overworld
                     if (ATBBattleManager.Instance != null)
                     {
                         player.SetControlsLocked(true);
-                        ATBBattleManager.Instance.StartFixedBattle("relic_guardian", false, () =>
+                        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxEncounter);
+                        var hudRef = hud;
+                        System.Action launchRelicFight = () => ATBBattleManager.Instance.StartFixedBattle("relic_guardian", false, () =>
                         {
                             player.SetControlsLocked(false);
                             if (session.hp > 0)
@@ -173,10 +175,13 @@ namespace AshenCrown.Overworld
                                 session.defeatedElites.Add("relic_guardian");
                                 session.AddItem("silver_blade", 1);
                                 session.EquipItem("silver_blade");
+                                AudioManager.Instance?.PlayEquip();
                                 RefreshVisualState();
-                                hud?.ShowMessage("Хранитель повержен!\nВы обрели <b>Освящённый серебряный клинок</b> (+25 АТК) — оружие, способное убить Бессмертного Епископа!");
+                                hudRef?.ShowMessage("Хранитель повержен!\nВы обрели <b>Освящённый серебряный клинок</b> (+25 АТК) — оружие, способное убить Бессмертного Епископа!");
                             }
                         });
+                        if (hudRef != null) hudRef.PlayBattleTransition(launchRelicFight);
+                        else launchRelicFight();
                     }
                     break;
 
@@ -184,7 +189,9 @@ namespace AshenCrown.Overworld
                     if (ATBBattleManager.Instance != null)
                     {
                         player.SetControlsLocked(true);
-                        ATBBattleManager.Instance.StartFixedBattle(bossEnemyId, true, () =>
+                        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxEncounter);
+                        var hudRef = hud;
+                        System.Action launchBossFight = () => ATBBattleManager.Instance.StartFixedBattle(bossEnemyId, true, () =>
                         {
                             player.SetControlsLocked(false);
                             if (session.hp > 0)
@@ -195,14 +202,16 @@ namespace AshenCrown.Overworld
                                 if (bossLocationIndex == 4)
                                 {
                                     session.gameFinished = true;
-                                    hud?.ShowVictoryScreen();
+                                    hudRef?.ShowVictoryScreen();
                                 }
                                 else
                                 {
-                                    hud?.ShowMessage("Владыка локации пал! Врата в следующую область теперь открыты.");
+                                    hudRef?.ShowMessage("Владыка локации пал! Врата в следующую область теперь открыты.");
                                 }
                             }
                         });
+                        if (hudRef != null) hudRef.PlayBattleTransition(launchBossFight);
+                        else launchBossFight();
                     }
                     break;
 

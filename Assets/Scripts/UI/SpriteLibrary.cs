@@ -21,6 +21,12 @@ namespace AshenCrown.UI
         public Sprite heroPortraitNormal;
         public Sprite heroPortraitHurt;
         public Sprite[] battleBackgrounds; // index 0..3 -> Loc 1..4
+        public Sprite[] vfxSlash;
+        public Sprite[] vfxImpact;
+        public Sprite[] vfxFire;
+        public Sprite[] vfxDark;
+        public Sprite[] vfxGun;
+        public Sprite[] vfxHeal;
         public List<NamedSprite> sprites = new List<NamedSprite>();
 
         private Dictionary<string, Sprite> lookup;
@@ -49,6 +55,19 @@ namespace AshenCrown.UI
             int idx = Mathf.Clamp(locIndex - 1, 0, battleBackgrounds != null ? battleBackgrounds.Length - 1 : 0);
             if (battleBackgrounds != null && idx < battleBackgrounds.Length) return battleBackgrounds[idx];
             return null;
+        }
+
+        public Sprite[] GetVfxFrames(string kind)
+        {
+            switch (kind)
+            {
+                case "Gun": return vfxGun;
+                case "Fire": return vfxFire;
+                case "Dark": return vfxDark;
+                case "Heal": return vfxHeal;
+                case "Impact": return vfxImpact;
+                default: return vfxSlash;
+            }
         }
     }
 }

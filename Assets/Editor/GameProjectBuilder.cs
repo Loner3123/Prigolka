@@ -19,6 +19,7 @@ public class GameProjectBuilder
 {
     private static TMP_FontAsset mainFont;
     private static Sprite uiPanelSprite;
+    private static Sprite uiButtonSprite;
     private static Material particleMat;
 
     [MenuItem("Tools/Build Full JRPG (Ashen Crown) + EXE")]
@@ -134,9 +135,26 @@ public class GameProjectBuilder
                 bool isHandDrawn = unityPath.Contains("/Enemies/")
                     || unityPath.Contains("/Bosses/")
                     || unityPath.Contains("/BattleBackgrounds/")
-                    || unityPath.Contains("HeroPortrait");
+                    || unityPath.Contains("/BattleEffects/")
+                    || unityPath.Contains("HeroPortrait")
+                    || unityPath.Contains("DropShadow")
+                    || unityPath.Contains("LightHalo")
+                    || unityPath.Contains("Vignette")
+                    || unityPath.Contains("BattleStart");
                 imp.filterMode = isHandDrawn ? FilterMode.Bilinear : FilterMode.Point;
                 imp.textureCompression = TextureImporterCompression.Uncompressed;
+                if (unityPath.EndsWith("GothicPanel.png"))
+                {
+                    imp.spriteBorder = new Vector4(14, 14, 14, 14);
+                }
+                else if (unityPath.EndsWith("GothicButton.png"))
+                {
+                    imp.spriteBorder = new Vector4(10, 10, 10, 10);
+                }
+                else if (unityPath.EndsWith("RichFog.png"))
+                {
+                    imp.wrapMode = TextureWrapMode.Repeat;
+                }
                 imp.SaveAndReimport();
             }
         }
@@ -168,6 +186,7 @@ public class GameProjectBuilder
         }
 
         uiPanelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/ArtAssets/UI/GothicPanel.png");
+        uiButtonSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/ArtAssets/UI/GothicButton.png");
 
         // Ensure subfolders exist in AssetDatabase
         foreach (string folder in new[] { "Assets/Prefabs/Effects", "Assets/Prefabs/Overworld", "Assets/Prefabs/UI", "Assets/Animations/Player", "Assets/Animations/Battle" })
@@ -322,22 +341,43 @@ public class GameProjectBuilder
         pack.bossOverworld = CreateInteractablePrefab("BossEncounter", "Assets/ArtAssets/Environment/Boss1_Overworld.png", InteractableKind.BossEncounter, new Color(0.9f, 0.15f, 0.2f, 0.8f), "Assets/Prefabs/Overworld/BossEncounter.prefab");
         pack.relicShrine = CreateInteractablePrefab("RelicShrine", "Assets/ArtAssets/Environment/RelicShrine.png", InteractableKind.RelicShrine, new Color(0.5f, 0.85f, 1f, 0.9f), "Assets/Prefabs/Overworld/RelicShrine.prefab");
 
-        // UI Prefabs: Enemy Card
+        // UI Prefabs: Enemy Card (transparent card over backdrop + ground shadow + readable nameplate)
         GameObject card = new GameObject("EnemyCardPrefab", typeof(RectTransform), typeof(Image), typeof(Button));
-        card.GetComponent<RectTransform>().sizeDelta = new Vector2(245, 255);
+        card.GetComponent<RectTransform>().sizeDelta = new Vector2(260, 275);
         card.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+
+        GameObject eShadow = new GameObject("EnemyShadow", typeof(RectTransform), typeof(Image));
+        eShadow.transform.SetParent(card.transform, false);
+        var shRt = eShadow.GetComponent<RectTransform>();
+        shRt.anchorMin = new Vector2(0.5f, 0.5f); shRt.anchorMax = new Vector2(0.5f, 0.5f);
+        shRt.anchoredPosition = new Vector2(0f, -24f);
+        shRt.sizeDelta = new Vector2(180f, 52f);
+        var shImg = eShadow.GetComponent<Image>();
+        shImg.sprite = LoadSprite("Assets/ArtAssets/UI/DropShadow.png");
+        shImg.color = new Color(0f, 0f, 0f, 0.72f);
+        shImg.raycastTarget = false;
 
         GameObject eSprite = new GameObject("EnemySprite", typeof(RectTransform), typeof(Image));
         eSprite.transform.SetParent(card.transform, false);
         var esRt = eSprite.GetComponent<RectTransform>();
-        esRt.anchorMin = new Vector2(0.5f, 0.57f); esRt.anchorMax = new Vector2(0.5f, 0.57f);
-        esRt.sizeDelta = new Vector2(185, 175);
+        esRt.anchorMin = new Vector2(0.5f, 0.58f); esRt.anchorMax = new Vector2(0.5f, 0.58f);
+        esRt.sizeDelta = new Vector2(210, 195);
         eSprite.GetComponent<Image>().preserveAspect = true;
 
-        var nameTxt = CreateTMP("NameText", card.transform, "Enemy", 15, TextAlignmentOptions.Center, new Vector2(0, -54), new Vector2(235, 28));
-        CreateBar("HpBarBg", "HpFill", card.transform, new Vector2(0, -82), new Vector2(205, 14), new Color(0.75f, 0.12f, 0.16f, 1f));
-        CreateTMP("HpText", card.transform, "100/100", 12, TextAlignmentOptions.Center, new Vector2(0, -82), new Vector2(205, 16));
-        CreateBar("AtbBarBg", "AtbFill", card.transform, new Vector2(0, -104), new Vector2(205, 10), new Color(0.85f, 0.72f, 0.25f, 1f));
+        GameObject plate = new GameObject("NamePlateBg", typeof(RectTransform), typeof(Image));
+        plate.transform.SetParent(card.transform, false);
+        var plRt = plate.GetComponent<RectTransform>();
+        plRt.anchoredPosition = new Vector2(0, -84); plRt.sizeDelta = new Vector2(228, 72);
+        var plImg = plate.GetComponent<Image>();
+        plImg.sprite = uiPanelSprite;
+        plImg.type = Image.Type.Sliced;
+        plImg.color = new Color(0.75f, 0.72f, 0.78f, 0.88f);
+        plImg.raycastTarget = false;
+
+        var nameTxt = CreateTMP("NameText", card.transform, "Enemy", 14, TextAlignmentOptions.Center, new Vector2(0, -61), new Vector2(222, 24));
+        CreateBar("HpBarBg", "HpFill", card.transform, new Vector2(0, -85), new Vector2(205, 14), new Color(0.78f, 0.12f, 0.16f, 1f));
+        CreateTMP("HpText", card.transform, "100/100", 12, TextAlignmentOptions.Center, new Vector2(0, -85), new Vector2(205, 16));
+        CreateBar("AtbBarBg", "AtbFill", card.transform, new Vector2(0, -106), new Vector2(205, 10), new Color(0.88f, 0.72f, 0.22f, 1f));
 
         pack.enemyCard = PrefabUtility.SaveAsPrefabAsset(card, "Assets/Prefabs/UI/EnemyCardPrefab.prefab");
         UnityEngine.Object.DestroyImmediate(card);
@@ -365,6 +405,25 @@ public class GameProjectBuilder
         inter.kind = kind;
         if (kind == InteractableKind.Chest) inter.openedSprite = LoadSprite("Assets/ArtAssets/Environment/Chest_Open.png");
         if (kind == InteractableKind.LocationPortal) inter.activePortalSprite = LoadSprite("Assets/ArtAssets/Environment/Portal_Active.png");
+
+        var ys = go.AddComponent<YSortRenderer>();
+        ys.isStaticProp = (kind != InteractableKind.BossEncounter);
+        ys.yOffset = -0.2f;
+
+        if (kind == InteractableKind.Bonfire || kind == InteractableKind.BossEncounter || kind == InteractableKind.LocationPortal || kind == InteractableKind.RelicShrine)
+        {
+            string haloPath = kind == InteractableKind.BossEncounter
+                ? "Assets/ArtAssets/UI/LightHalo_Red.png"
+                : (kind == InteractableKind.Bonfire ? "Assets/ArtAssets/UI/LightHalo_Warm.png" : "Assets/ArtAssets/UI/LightHalo_Blue.png");
+            AddLightHalo(go.transform, haloPath, kind == InteractableKind.Bonfire ? 3.8f : 3.2f,
+                kind == InteractableKind.Bonfire ? new Color(1f, 0.65f, 0.30f, 0.45f)
+                : (kind == InteractableKind.BossEncounter ? new Color(1f, 0.2f, 0.25f, 0.38f) : new Color(0.45f, 0.8f, 1f, 0.38f)));
+        }
+
+        if (kind == InteractableKind.BossEncounter)
+        {
+            AddDropShadow(go.transform, new Vector3(0f, -0.34f, 0f), 1.15f);
+        }
 
         if (pColor.a > 0f)
         {
@@ -423,17 +482,19 @@ public class GameProjectBuilder
         var canvasObj = CreateCanvas("MainMenuCanvas");
         var ctrl = canvasObj.AddComponent<MainMenuController>();
 
-        // Gothic Backdrop Image
+        // Gothic Backdrop Image + Drifting Fog + Dark Vignette
         GameObject bgImgObj = new GameObject("Backdrop", typeof(RectTransform), typeof(Image));
         bgImgObj.transform.SetParent(canvasObj.transform, false);
         var bgRt = bgImgObj.GetComponent<RectTransform>();
         bgRt.anchorMin = Vector2.zero; bgRt.anchorMax = Vector2.one; bgRt.sizeDelta = Vector2.zero;
         var bgImg = bgImgObj.GetComponent<Image>();
         bgImg.sprite = LoadSprite("Assets/ArtAssets/BattleBackgrounds/MainMenuBg.png");
-        bgImg.color = new Color(0.58f, 0.52f, 0.58f, 1f);
+        bgImg.color = new Color(0.62f, 0.54f, 0.60f, 1f);
+
+        AddFogAndVignette(canvasObj.transform, 0.14f, 0.85f);
 
         // Title
-        ctrl.titleText = CreateTMP("TitleText", canvasObj.transform, "ASHEN CROWN\n<size=24><color=#cc6666>Пепельная Корона — Dark Fantasy ATB JRPG</color></size>", 58, TextAlignmentOptions.Center, new Vector2(0, 155), new Vector2(960, 140));
+        ctrl.titleText = CreateTMP("TitleText", canvasObj.transform, "<b>ASHEN CROWN</b>\n<size=24><color=#cc6666>Пепельная Корона — Dark Fantasy ATB JRPG</color></size>", 60, TextAlignmentOptions.Center, new Vector2(0, 165), new Vector2(960, 150));
 
         // Buttons
         var playBtn = CreateStyledButton("PlayButton", canvasObj.transform, "НАЧАТЬ ПУТЬ", new Vector2(0, -10), new Vector2(320, 56));
@@ -452,13 +513,13 @@ public class GameProjectBuilder
             "<b>ЦЕЛЬ ИГРЫ:</b>\n" +
             "Пройдите 4 проклятые локации, сокрушите их Владык и свергните Короля Пепла.\n\n" +
             "<b>УПРАВЛЕНИЕ:</b>\n" +
-            "• <b>WASD / Стрелки</b> — перемещение; <b>E / Пробел</b> — осмотр, костры, боссы\n" +
-            "• <b>Tab / I</b> — инвентарь, экипировка и прокачка характеристик\n" +
-            "• <b>В бою:</b> <b>[1–5]</b> — действия, <b>[A / D]</b> или клик — выбор цели, <b>[Esc]</b> — назад\n\n" +
+            "• <b>WASD / Стрелки</b> — шаг; <b>Shift</b> — спринт; <b>E / Пробел</b> — осмотр и боссы\n" +
+            "• <b>Tab / I / Esc</b> — персонаж, инвентарь, экипировка и прокачка\n" +
+            "• <b>В бою:</b> <b>[1–5]</b> — действия (и <b>[1–9]</b> в подменю), <b>[A / D]</b> — цель, <b>[Esc]</b> — назад\n\n" +
             "<b>МЕХАНИКА БОЯ (ATB):</b>\n" +
             "• Навык <b>Выстрел (BREAK!)</b> сбивает шкалу ATB и прерывает ульту босса!\n" +
-            "• В бою через <b>ПРЕДМЕТЫ</b> можно бесплатно сменить оружие/броню без траты хода.\n" +
-            "• На <b>Матери Воронов</b> бейте призванных слуг; у <b>Палача</b> отсекайте части тела.\n" +
+            "• Через <b>ПРЕДМЕТЫ</b> в бою можно бесплатно сменить оружие/броню без траты хода.\n" +
+            "• У <b>Матери Воронов</b> сперва бейте слуг; у <b>Палача</b> отсекайте части тела.\n" +
             "• Против <b>Бессмертного Епископа</b> найдите <i>Освящённый серебряный клинок</i> в Соборе.",
             19, TextAlignmentOptions.TopLeft, new Vector2(0, 25), new Vector2(760, 360));
         var closeGuide = CreateStyledButton("CloseGuideBtn", guidePanel.transform, "ЗАКРЫТЬ", new Vector2(0, -195), new Vector2(220, 44));
@@ -519,6 +580,13 @@ public class GameProjectBuilder
         ctrl.animator = anim;
         ctrl.spriteRenderer = sr;
 
+        var playerSort = player.AddComponent<YSortRenderer>();
+        playerSort.isStaticProp = false;
+        playerSort.yOffset = -0.32f;
+
+        AddDropShadow(player.transform, new Vector3(0f, -0.36f, 0f), 0.9f);
+        AddLightHalo(player.transform, "Assets/ArtAssets/UI/LightHalo_Warm.png", 4.6f, new Color(1f, 0.85f, 0.65f, 0.22f), false);
+
         // Dust particle trail under player feet
         GameObject dust = new GameObject("StepDust");
         dust.transform.SetParent(player.transform, false);
@@ -543,34 +611,58 @@ public class GameProjectBuilder
 
     private static void BuildLocationMap(int locIndex, PrefabPack prefabs)
     {
-        Sprite groundSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_Ground.png");
+        Sprite groundA = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_GroundA.png");
+        Sprite groundB = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_GroundB.png");
+        Sprite pathSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_Path.png");
         Sprite encSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_Encounter.png");
-        Sprite wallSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_Wall.png");
+        Sprite wallTopSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_WallTop.png");
+        Sprite wallFrontSp = LoadSprite($"Assets/ArtAssets/Environment/Loc{locIndex}_WallFront.png");
 
         GameObject mapRoot = new GameObject("EnvironmentMap");
         int halfW = 16, halfH = 9;
+
+        System.Func<int, int, bool> isWallCell = (gx, gy) =>
+        {
+            if (gx == -halfW || gx == halfW || gy == -halfH || gy == halfH) return true;
+            if (gx == -7 && Mathf.Abs(gy) >= 2 && Mathf.Abs(gy) <= 6) return true;
+            if (gx == 1 && Mathf.Abs(gy) >= 2 && Mathf.Abs(gy) <= 6) return true;
+            if (gx == 9 && Mathf.Abs(gy) >= 3 && Mathf.Abs(gy) <= 7) return true;
+            return false;
+        };
 
         for (int gx = -halfW; gx <= halfW; gx++)
         {
             for (int gy = -halfH; gy <= halfH; gy++)
             {
-                bool isBorder = (gx == -halfW || gx == halfW || gy == -halfH || gy == halfH);
-                // Multi-room dungeon/forest dividers with central and side passages
-                bool isDivider1 = (gx == -7 && Mathf.Abs(gy) >= 2 && Mathf.Abs(gy) <= 6);
-                bool isDivider2 = (gx == 1 && Mathf.Abs(gy) >= 2 && Mathf.Abs(gy) <= 6);
-                bool isDivider3 = (gx == 9 && Mathf.Abs(gy) >= 3 && Mathf.Abs(gy) <= 7);
-
-                if (isBorder || isDivider1 || isDivider2 || isDivider3)
+                if (isWallCell(gx, gy))
                 {
-                    CreateTileObj("Wall", wallSp, "Interactables", new Vector3(gx, gy, 0f), mapRoot.transform, true);
+                    bool southOpen = (gy > -halfH) && !isWallCell(gx, gy - 1);
+                    CreateTileObj("Wall", southOpen ? wallFrontSp : wallTopSp, "Interactables", new Vector3(gx, gy, 0f), mapRoot.transform, true);
                 }
                 else
                 {
-                    bool isEncounterPatch =
-                        (gx >= -6 && gx <= 0 && gy >= -4 && gy <= 4) ||
-                        (gx >= 2 && gx <= 8 && gy >= -4 && gy <= 4);
+                    // Main road from West Sanctuary -> East Boss Arena + side branches to chests/shrine/bonfire
+                    bool isMainRoad = (Mathf.Abs(gy) <= 1 && gx >= -14 && gx <= 14)
+                        || (gx == -13 && gy >= 0 && gy <= 4)
+                        || (gx == -3 && Mathf.Abs(gy) <= 7)
+                        || (gx == 5 && Mathf.Abs(gy) <= 7)
+                        || (gx == 1 && gy <= 0 && gy >= -7 && locIndex == 3)
+                        || (gx >= 11 && gx <= 14 && Mathf.Abs(gy) <= 2);
 
-                    CreateTileObj("Ground", isEncounterPatch ? encSp : groundSp, "Floor", new Vector3(gx, gy, 0f), mapRoot.transform, false);
+                    bool isEncounterPatch = !isMainRoad && (
+                        (gx >= -6 && gx <= 0 && gy >= -5 && gy <= 5) ||
+                        (gx >= 2 && gx <= 8 && gy >= -5 && gy <= 5));
+
+                    Sprite tileSp;
+                    if (isMainRoad) tileSp = pathSp;
+                    else if (isEncounterPatch) tileSp = encSp;
+                    else
+                    {
+                        int hash = Mathf.Abs(gx * 73856093 ^ gy * 19349663 ^ (locIndex * 83492791));
+                        tileSp = (hash % 100) < 28 ? groundB : groundA;
+                    }
+
+                    CreateTileObj("Ground", tileSp, "Floor", new Vector3(gx, gy, 0f), mapRoot.transform, false);
                 }
             }
         }
@@ -631,46 +723,80 @@ public class GameProjectBuilder
     {
         if (locIndex == 1)
         {
-            PlaceProp("Prop_DeadTree", new Vector3(-14f, 6f, 0f), parent, true);
-            PlaceProp("Prop_DeadTree", new Vector3(-10f, 6.5f, 0f), parent, true);
-            PlaceProp("Prop_DeadTree", new Vector3(-14f, -6f, 0f), parent, true);
-            PlaceProp("Prop_Grave", new Vector3(-9.5f, 4.5f, 0f), parent, true);
-            PlaceProp("Prop_Grave", new Vector3(-5f, -6.5f, 0f), parent, true);
-            PlaceProp("Prop_Lamp", new Vector3(-11f, 3.2f, 0f), parent, false);
-            PlaceProp("Prop_DeadTree", new Vector3(11f, 6f, 0f), parent, true);
-            PlaceProp("Prop_DeadTree", new Vector3(11f, -6f, 0f), parent, true);
+            PlaceProp("Prop_TreeCluster", new Vector3(-14.3f, 6.8f, 0f), parent, true);
+            PlaceProp("Prop_TreeCluster", new Vector3(-11.2f, 7.1f, 0f), parent, true);
+            PlaceProp("Prop_TreeCluster", new Vector3(-14.3f, -6.8f, 0f), parent, true);
+            PlaceProp("Prop_TreeCluster", new Vector3(11.3f, 6.8f, 0f), parent, true);
+            PlaceProp("Prop_TreeCluster", new Vector3(11.3f, -6.8f, 0f), parent, true);
+            PlaceProp("Prop_DeadTree", new Vector3(-8.8f, 5.4f, 0f), parent, true);
+            PlaceProp("Prop_TallDeadTree", new Vector3(-5.2f, 6.6f, 0f), parent, true);
+            PlaceProp("Prop_TallDeadTree", new Vector3(7.2f, -6.4f, 0f), parent, true);
+            PlaceProp("Prop_Grave", new Vector3(-9.5f, 3.6f, 0f), parent, true);
+            PlaceProp("Prop_Grave", new Vector3(-8.8f, -4.5f, 0f), parent, true);
+            PlaceProp("Prop_Grave", new Vector3(3.2f, -6.2f, 0f), parent, true);
+            PlaceProp("Prop_Signpost", new Vector3(-10.8f, 1.4f, 0f), parent, true);
+            PlaceProp("Prop_Lamp", new Vector3(-11.5f, 3.3f, 0f), parent, true, "Warm");
+            PlaceProp("Prop_Lamp", new Vector3(10.5f, 2.2f, 0f), parent, false, "Warm");
+            PlaceProp("Prop_GrassTuft", new Vector3(-5.5f, 3.2f, 0f), parent, false);
+            PlaceProp("Prop_GrassTuft", new Vector3(-1.5f, -3.5f, 0f), parent, false);
+            PlaceProp("Prop_GrassTuft", new Vector3(6.8f, 2.5f, 0f), parent, false);
         }
         else if (locIndex == 2)
         {
-            PlaceProp("Prop_Bones", new Vector3(-10f, 5f, 0f), parent, false);
-            PlaceProp("Prop_Bones", new Vector3(-4f, -6f, 0f), parent, false);
-            PlaceProp("Prop_Cage", new Vector3(-14f, 6.5f, 0f), parent, true);
-            PlaceProp("Prop_Cage", new Vector3(11f, 5.5f, 0f), parent, true);
-            PlaceProp("Prop_RitualTable", new Vector3(11f, -5.5f, 0f), parent, true);
-            PlaceProp("Prop_Pillar", new Vector3(-8.5f, 2f, 0f), parent, true);
-            PlaceProp("Prop_Pillar", new Vector3(-8.5f, -2f, 0f), parent, true);
+            PlaceProp("Prop_Cage", new Vector3(-14.2f, 6.6f, 0f), parent, true);
+            PlaceProp("Prop_Cage", new Vector3(-10.5f, 6.6f, 0f), parent, true);
+            PlaceProp("Prop_Cage", new Vector3(11.2f, 5.8f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(-8.5f, 2.4f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(-8.5f, -2.4f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(8.5f, 2.4f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(8.5f, -2.4f, 0f), parent, true);
+            PlaceProp("Prop_RitualTable", new Vector3(11.2f, -5.6f, 0f), parent, true);
+            PlaceProp("Prop_Sarcophagus", new Vector3(-14f, -6.2f, 0f), parent, true);
+            PlaceProp("Prop_SkullPile", new Vector3(-9.8f, -4.6f, 0f), parent, false);
+            PlaceProp("Prop_Bones", new Vector3(-4.5f, -5.8f, 0f), parent, false);
+            PlaceProp("Prop_Bones", new Vector3(3.5f, 5.2f, 0f), parent, false);
+            PlaceProp("Prop_RockSpire", new Vector3(6.8f, 6.4f, 0f), parent, true);
+            PlaceProp("Prop_Candelabra", new Vector3(-11.5f, 3.2f, 0f), parent, false, "Red");
+            PlaceProp("Prop_Candelabra", new Vector3(10.5f, 2.2f, 0f), parent, false, "Red");
         }
         else if (locIndex == 3)
         {
-            PlaceProp("Prop_AngelStatue", new Vector3(-10.5f, 6f, 0f), parent, true);
-            PlaceProp("Prop_GargoyleStatue", new Vector3(11f, 5f, 0f), parent, true);
-            PlaceProp("Prop_GargoyleStatue", new Vector3(11f, -5f, 0f), parent, true);
-            PlaceProp("Prop_Candelabra", new Vector3(-14f, 4.5f, 0f), parent, false);
-            PlaceProp("Prop_Candelabra", new Vector3(3f, -6.5f, 0f), parent, false);
-            PlaceProp("Prop_Pillar", new Vector3(-4f, 6f, 0f), parent, true);
+            PlaceProp("Prop_AngelStatue", new Vector3(-10.5f, 6.2f, 0f), parent, true);
+            PlaceProp("Prop_AngelStatue", new Vector3(-14.2f, 6.2f, 0f), parent, true);
+            PlaceProp("Prop_DragonStatue", new Vector3(11.0f, 5.4f, 0f), parent, true);
+            PlaceProp("Prop_GargoyleStatue", new Vector3(11.0f, -5.4f, 0f), parent, true);
+            PlaceProp("Prop_GargoyleStatue", new Vector3(-1.0f, -6.6f, 0f), parent, true);
+            PlaceProp("Prop_MossPillar", new Vector3(-8.5f, 2.4f, 0f), parent, true);
+            PlaceProp("Prop_MossPillar", new Vector3(-8.5f, -2.4f, 0f), parent, true);
+            PlaceProp("Prop_MossPillar", new Vector3(7.5f, 3.4f, 0f), parent, true);
+            PlaceProp("Prop_MossPillar", new Vector3(7.5f, -3.4f, 0f), parent, true);
+            PlaceProp("Prop_Lectern", new Vector3(-10.5f, 2.8f, 0f), parent, true, "Blue");
+            PlaceProp("Prop_Candelabra", new Vector3(-14.0f, 4.4f, 0f), parent, false, "Blue");
+            PlaceProp("Prop_Candelabra", new Vector3(3.0f, -6.4f, 0f), parent, false, "Blue");
+            PlaceProp("Prop_Candelabra", new Vector3(10.6f, 2.2f, 0f), parent, false, "Blue");
+            PlaceProp("Prop_Candelabra", new Vector3(10.6f, -2.2f, 0f), parent, false, "Blue");
         }
         else
         {
-            PlaceProp("Prop_Banner", new Vector3(-13f, 7.2f, 0f), parent, false);
-            PlaceProp("Prop_Banner", new Vector3(11f, 7.2f, 0f), parent, false);
-            PlaceProp("Prop_Sarcophagus", new Vector3(-10f, -6f, 0f), parent, true);
-            PlaceProp("Prop_RitualTable", new Vector3(-10f, 5.5f, 0f), parent, true);
-            PlaceProp("Prop_Candelabra", new Vector3(10.5f, 2.5f, 0f), parent, false);
-            PlaceProp("Prop_Candelabra", new Vector3(10.5f, -2.5f, 0f), parent, false);
+            PlaceProp("Prop_Banner", new Vector3(-13.8f, 7.4f, 0f), parent, false);
+            PlaceProp("Prop_Banner", new Vector3(-9.5f, 7.4f, 0f), parent, false);
+            PlaceProp("Prop_Banner", new Vector3(11.0f, 7.4f, 0f), parent, false);
+            PlaceProp("Prop_Banner", new Vector3(13.8f, 7.4f, 0f), parent, false);
+            PlaceProp("Prop_Sarcophagus", new Vector3(-14.0f, -6.2f, 0f), parent, true);
+            PlaceProp("Prop_RitualTable", new Vector3(-10.2f, 5.8f, 0f), parent, true);
+            PlaceProp("Prop_FallenPillar", new Vector3(-5.0f, -5.8f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(-8.5f, 2.4f, 0f), parent, true);
+            PlaceProp("Prop_Pillar", new Vector3(-8.5f, -2.4f, 0f), parent, true);
+            PlaceProp("Prop_DragonStatue", new Vector3(11.0f, 4.8f, 0f), parent, true);
+            PlaceProp("Prop_DragonStatue", new Vector3(11.0f, -4.8f, 0f), parent, true);
+            PlaceProp("Prop_Candelabra", new Vector3(10.4f, 2.3f, 0f), parent, false, "Red");
+            PlaceProp("Prop_Candelabra", new Vector3(10.4f, -2.3f, 0f), parent, false, "Red");
+            PlaceProp("Prop_Candelabra", new Vector3(-11.4f, 2.8f, 0f), parent, false, "Warm");
+            PlaceProp("Prop_SkullPile", new Vector3(6.8f, 5.8f, 0f), parent, false);
         }
     }
 
-    private static void PlaceProp(string propName, Vector3 pos, Transform parent, bool collider)
+    private static void PlaceProp(string propName, Vector3 pos, Transform parent, bool collider, string glowKind = null)
     {
         Sprite sp = LoadSprite($"Assets/ArtAssets/Environment/Props/{propName}.png");
         if (sp == null) return;
@@ -680,10 +806,25 @@ public class GameProjectBuilder
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = sp;
         sr.sortingLayerName = "Interactables";
+        var ys = go.AddComponent<YSortRenderer>();
+        ys.isStaticProp = true;
+        ys.yOffset = -0.25f;
+
         if (collider)
         {
             var col = go.AddComponent<BoxCollider2D>();
-            col.size = new Vector2(0.8f, 0.7f);
+            col.size = new Vector2(0.8f, 0.65f);
+        }
+
+        if (!string.IsNullOrEmpty(glowKind))
+        {
+            string hPath = glowKind == "Red"
+                ? "Assets/ArtAssets/UI/LightHalo_Red.png"
+                : (glowKind == "Blue" ? "Assets/ArtAssets/UI/LightHalo_Blue.png" : "Assets/ArtAssets/UI/LightHalo_Warm.png");
+            Color hc = glowKind == "Red"
+                ? new Color(1f, 0.28f, 0.25f, 0.35f)
+                : (glowKind == "Blue" ? new Color(0.4f, 0.75f, 1f, 0.34f) : new Color(1f, 0.72f, 0.35f, 0.38f));
+            AddLightHalo(go.transform, hPath, 3.2f, hc);
         }
     }
 
@@ -709,6 +850,9 @@ public class GameProjectBuilder
         if (collider)
         {
             go.AddComponent<BoxCollider2D>();
+            var ys = go.AddComponent<YSortRenderer>();
+            ys.isStaticProp = true;
+            ys.yOffset = -0.30f;
         }
     }
 
@@ -761,6 +905,9 @@ public class GameProjectBuilder
     private static void BuildOverworldAndBattleUI(string locTitle, PrefabPack prefabs)
     {
         GameObject canvasObj = CreateCanvas("GameCanvas");
+
+        // Atmospheric Overworld Drifting Fog & Dark Vignette (non-blocking)
+        AddFogAndVignette(canvasObj.transform, 0.11f, 0.72f);
 
         // 1. Overworld HUD
         var hud = canvasObj.AddComponent<OverworldHUDController>();
@@ -831,7 +978,7 @@ public class GameProjectBuilder
 
         hud.inventoryContainer = invCont.transform;
         hud.inventoryButtonPrefab = prefabs.submenuBtn;
-        var closeChar = CreateStyledButton("CloseCharBtn", charPanel.transform, "ЗАКРЫТЬ [Tab]", new Vector2(0, -238), new Vector2(220, 40));
+        var closeChar = CreateStyledButton("CloseCharBtn", charPanel.transform, "ЗАКРЫТЬ [Tab / Esc]", new Vector2(0, -238), new Vector2(240, 40));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(closeChar.GetComponent<Button>().onClick, hud.ToggleCharacterMenu);
 
         // Game Over Panel
@@ -862,23 +1009,27 @@ public class GameProjectBuilder
         bRoot.transform.SetParent(canvasObj.transform, false);
         var bRt = bRoot.GetComponent<RectTransform>();
         bRt.anchorMin = Vector2.zero; bRt.anchorMax = Vector2.one; bRt.sizeDelta = Vector2.zero;
-        bRoot.GetComponent<Image>().color = new Color(0.05f, 0.04f, 0.06f, 0.98f);
+        bRoot.GetComponent<Image>().color = new Color(0.03f, 0.02f, 0.04f, 1f);
         battleUI.battleRoot = bRoot;
 
-        // Battle Backdrop
+        // Fullscreen Battle Backdrop + Drifting Mist + Vignette
         GameObject bBg = new GameObject("BattleBackground", typeof(RectTransform), typeof(Image));
         bBg.transform.SetParent(bRoot.transform, false);
         var bBgRt = bBg.GetComponent<RectTransform>();
-        bBgRt.anchoredPosition = new Vector2(0, 85); bBgRt.sizeDelta = new Vector2(1240, 520);
-        battleUI.battleBackgroundImage = bBg.GetComponent<Image>();
+        bBgRt.anchorMin = Vector2.zero; bBgRt.anchorMax = Vector2.one; bBgRt.offsetMin = Vector2.zero; bBgRt.offsetMax = Vector2.zero;
+        var bBgImg = bBg.GetComponent<Image>();
+        bBgImg.color = new Color(0.86f, 0.82f, 0.88f, 1f);
+        battleUI.battleBackgroundImage = bBgImg;
 
-        // Enemy Arena (with Animator + ParticleSystem!)
+        AddFogAndVignette(bRoot.transform, 0.14f, 0.78f);
+
+        // Enemy Arena
         GameObject arena = new GameObject("EnemyArena", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         arena.transform.SetParent(bRoot.transform, false);
         var aRt = arena.GetComponent<RectTransform>();
-        aRt.anchoredPosition = new Vector2(0, 135); aRt.sizeDelta = new Vector2(1100, 260);
+        aRt.anchoredPosition = new Vector2(0, 120); aRt.sizeDelta = new Vector2(1140, 285);
         var hlg = arena.GetComponent<HorizontalLayoutGroup>();
-        hlg.childAlignment = TextAnchor.MiddleCenter; hlg.spacing = 24f;
+        hlg.childAlignment = TextAnchor.MiddleCenter; hlg.spacing = 20f;
         hlg.childControlWidth = false; hlg.childControlHeight = false;
         var arenaAnim = arena.AddComponent<Animator>();
         arenaAnim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Animations/Battle/EnemyArena.controller");
@@ -886,11 +1037,19 @@ public class GameProjectBuilder
         battleUI.enemyCardContainer = arena.transform;
         battleUI.enemyCardPrefab = prefabs.enemyCard;
 
-        // Boss 2 Composite Layered Sprites (for Dismemberment visual!)
+        // Boss 2 Composite Layered Sprites (Towering 265x265 Dismemberment Colossus + Shadow)
         GameObject b2Comp = new GameObject("Boss2Composite", typeof(RectTransform));
         b2Comp.transform.SetParent(bRoot.transform, false);
-        b2Comp.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 225);
-        b2Comp.GetComponent<RectTransform>().sizeDelta = new Vector2(190, 190);
+        b2Comp.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 185);
+        b2Comp.GetComponent<RectTransform>().sizeDelta = new Vector2(265, 265);
+        GameObject b2Shadow = new GameObject("Boss2Shadow", typeof(RectTransform), typeof(Image));
+        b2Shadow.transform.SetParent(b2Comp.transform, false);
+        var b2ShRt = b2Shadow.GetComponent<RectTransform>();
+        b2ShRt.anchoredPosition = new Vector2(0, -108); b2ShRt.sizeDelta = new Vector2(260, 72);
+        var b2ShImg = b2Shadow.GetComponent<Image>();
+        b2ShImg.sprite = LoadSprite("Assets/ArtAssets/UI/DropShadow.png");
+        b2ShImg.color = new Color(0f, 0f, 0f, 0.78f);
+        b2ShImg.raycastTarget = false;
         battleUI.boss2CompositeContainer = b2Comp;
         battleUI.boss2LegsImg = CreateCompositeLayer("Legs", b2Comp.transform, "Assets/ArtAssets/Bosses/Boss2_Legs.png");
         battleUI.boss2TorsoImg = CreateCompositeLayer("Torso", b2Comp.transform, "Assets/ArtAssets/Bosses/Boss2_Torso.png");
@@ -898,7 +1057,7 @@ public class GameProjectBuilder
         battleUI.boss2RightArmImg = CreateCompositeLayer("RightArm", b2Comp.transform, "Assets/ArtAssets/Bosses/Boss2_RightArm.png");
         b2Comp.SetActive(false);
 
-        // Damage Flash Overlay & Floating Combat Text Layer
+        // Damage Flash Overlay & Floating Combat Text / VFX Layer
         GameObject flashGo = new GameObject("DamageFlashOverlay", typeof(RectTransform), typeof(Image));
         flashGo.transform.SetParent(bRoot.transform, false);
         var flashRt = flashGo.GetComponent<RectTransform>();
@@ -915,55 +1074,64 @@ public class GameProjectBuilder
         battleUI.floatingTextLayer = flRt;
         battleUI.uiFont = mainFont;
 
-        // Combat Log Panel
-        GameObject logPanel = CreatePanel("BattleLogPanel", bRoot.transform, new Vector2(0, -70), new Vector2(1180, 110));
-        battleUI.battleLogText = CreateTMP("BattleLogText", logPanel.transform, "", 17, TextAlignmentOptions.TopLeft, Vector2.zero, new Vector2(1130, 92));
+        // Combat Log Panel (compact dock)
+        GameObject logPanel = CreatePanel("BattleLogPanel", bRoot.transform, new Vector2(0, -112), new Vector2(1180, 84));
+        battleUI.battleLogText = CreateTMP("BattleLogText", logPanel.transform, "", 16, TextAlignmentOptions.TopLeft, Vector2.zero, new Vector2(1136, 66));
 
-        // Bottom Hero HUD & Action Bar (OMORI + FF ATB style)
-        GameObject botPanel = CreatePanel("BattleBottomPanel", bRoot.transform, new Vector2(0, -238), new Vector2(1180, 195));
+        // Bottom Hero HUD & Action Bar (Black Souls 2 + OMORI style)
+        GameObject botPanel = CreatePanel("BattleBottomPanel", bRoot.transform, new Vector2(0, -248), new Vector2(1180, 178));
 
         // Portrait
         GameObject portObj = new GameObject("HeroPortrait", typeof(RectTransform), typeof(Image));
         portObj.transform.SetParent(botPanel.transform, false);
         var pRt = portObj.GetComponent<RectTransform>();
-        pRt.anchoredPosition = new Vector2(-495, 0); pRt.sizeDelta = new Vector2(148, 148);
+        pRt.anchoredPosition = new Vector2(-498, 0); pRt.sizeDelta = new Vector2(138, 138);
         battleUI.heroPortraitImage = portObj.GetComponent<Image>();
 
         // Hero Bars
-        battleUI.heroStatusText = CreateTMP("HeroStatus", botPanel.transform, "Состояние: Спокойствие", 15, TextAlignmentOptions.Left, new Vector2(-240, 58), new Vector2(320, 26));
-        battleUI.heroHpFill = CreateBar("HeroHpBg", "HeroHpFill", botPanel.transform, new Vector2(-240, 22), new Vector2(310, 22), new Color(0.75f, 0.12f, 0.16f, 1f));
-        battleUI.heroHpText = CreateTMP("HeroHpTxt", botPanel.transform, "HP 110/110", 14, TextAlignmentOptions.Center, new Vector2(-240, 22), new Vector2(310, 22));
-        battleUI.heroMpFill = CreateBar("HeroMpBg", "HeroMpFill", botPanel.transform, new Vector2(-240, -12), new Vector2(310, 20), new Color(0.22f, 0.38f, 0.85f, 1f));
-        battleUI.heroMpText = CreateTMP("HeroMpTxt", botPanel.transform, "MP 40/40", 14, TextAlignmentOptions.Center, new Vector2(-240, -12), new Vector2(310, 20));
-        battleUI.heroAtbFill = CreateBar("HeroAtbBg", "HeroAtbFill", botPanel.transform, new Vector2(-240, -48), new Vector2(310, 16), new Color(0.9f, 0.75f, 0.25f, 1f));
-        CreateTMP("AtbLabel", botPanel.transform, "ATB ГОТОВНОСТЬ", 11, TextAlignmentOptions.Center, new Vector2(-240, -70), new Vector2(310, 16));
+        battleUI.heroStatusText = CreateTMP("HeroStatus", botPanel.transform, "Состояние: Спокойствие", 14, TextAlignmentOptions.Left, new Vector2(-240, 54), new Vector2(320, 24));
+        battleUI.heroHpFill = CreateBar("HeroHpBg", "HeroHpFill", botPanel.transform, new Vector2(-240, 20), new Vector2(310, 20), new Color(0.75f, 0.12f, 0.16f, 1f));
+        battleUI.heroHpText = CreateTMP("HeroHpTxt", botPanel.transform, "HP 110/110", 13, TextAlignmentOptions.Center, new Vector2(-240, 20), new Vector2(310, 20));
+        battleUI.heroMpFill = CreateBar("HeroMpBg", "HeroMpFill", botPanel.transform, new Vector2(-240, -10), new Vector2(310, 18), new Color(0.22f, 0.38f, 0.85f, 1f));
+        battleUI.heroMpText = CreateTMP("HeroMpTxt", botPanel.transform, "MP 40/40", 13, TextAlignmentOptions.Center, new Vector2(-240, -10), new Vector2(310, 18));
+        battleUI.heroAtbFill = CreateBar("HeroAtbBg", "HeroAtbFill", botPanel.transform, new Vector2(-240, -42), new Vector2(310, 15), new Color(0.9f, 0.75f, 0.25f, 1f));
+        CreateTMP("AtbLabel", botPanel.transform, "ATB ГОТОВНОСТЬ", 11, TextAlignmentOptions.Center, new Vector2(-240, -62), new Vector2(310, 16));
 
-        // 5 Action Buttons
-        battleUI.attackBtn = CreateStyledButton("AttackBtn", botPanel.transform, "[1] АТАКА", new Vector2(95, 42), new Vector2(210, 52)).GetComponent<Button>();
+        // 5 Action Buttons with authentic RPG icons
+        battleUI.attackBtn = CreateStyledButton("AttackBtn", botPanel.transform, "   [1] АТАКА", new Vector2(95, 36), new Vector2(215, 48)).GetComponent<Button>();
+        AttachButtonIcon(battleUI.attackBtn.transform, "Assets/ArtAssets/UI/Icons/Icon_Sword.png");
         UnityEditor.Events.UnityEventTools.AddPersistentListener(battleUI.attackBtn.onClick, battleUI.OnAttackClicked);
 
-        battleUI.skillsBtn = CreateStyledButton("SkillsBtn", botPanel.transform, "[2] НАВЫКИ", new Vector2(325, 42), new Vector2(210, 52)).GetComponent<Button>();
+        battleUI.skillsBtn = CreateStyledButton("SkillsBtn", botPanel.transform, "   [2] НАВЫКИ", new Vector2(328, 36), new Vector2(215, 48)).GetComponent<Button>();
+        AttachButtonIcon(battleUI.skillsBtn.transform, "Assets/ArtAssets/UI/Icons/Icon_Skill.png");
         UnityEditor.Events.UnityEventTools.AddPersistentListener(battleUI.skillsBtn.onClick, battleUI.OnSkillsClicked);
 
-        battleUI.itemsBtn = CreateStyledButton("ItemsBtn", botPanel.transform, "[3] ПРЕДМЕТЫ", new Vector2(95, -24), new Vector2(210, 52)).GetComponent<Button>();
+        battleUI.itemsBtn = CreateStyledButton("ItemsBtn", botPanel.transform, "    [3] ПРЕДМЕТЫ", new Vector2(95, -24), new Vector2(215, 48)).GetComponent<Button>();
+        AttachButtonIcon(battleUI.itemsBtn.transform, "Assets/ArtAssets/UI/Icons/Icon_Potion.png");
         UnityEditor.Events.UnityEventTools.AddPersistentListener(battleUI.itemsBtn.onClick, battleUI.OnItemsClicked);
 
-        battleUI.guardBtn = CreateStyledButton("GuardBtn", botPanel.transform, "[4] ЗАЩИТА", new Vector2(325, -24), new Vector2(210, 52)).GetComponent<Button>();
+        battleUI.guardBtn = CreateStyledButton("GuardBtn", botPanel.transform, "   [4] ЗАЩИТА", new Vector2(328, -24), new Vector2(215, 48)).GetComponent<Button>();
+        AttachButtonIcon(battleUI.guardBtn.transform, "Assets/ArtAssets/UI/Icons/Icon_Guard.png");
         UnityEditor.Events.UnityEventTools.AddPersistentListener(battleUI.guardBtn.onClick, battleUI.OnGuardClicked);
 
-        battleUI.fleeBtn = CreateStyledButton("FleeBtn", botPanel.transform, "[5] ПОБЕГ", new Vector2(495, -24), new Vector2(115, 52)).GetComponent<Button>();
+        battleUI.fleeBtn = CreateStyledButton("FleeBtn", botPanel.transform, "  [5] ПОБЕГ", new Vector2(505, -24), new Vector2(124, 48)).GetComponent<Button>();
+        AttachButtonIcon(battleUI.fleeBtn.transform, "Assets/ArtAssets/UI/Icons/Icon_Flee.png");
         UnityEditor.Events.UnityEventTools.AddPersistentListener(battleUI.fleeBtn.onClick, battleUI.OnFleeClicked);
 
-        var hintTxt = CreateTMP("BattleHotkeysHint", botPanel.transform, "Цель: [A / D]  |  Действие: [1-5]  |  Отмена: [Esc]", 12, TextAlignmentOptions.Center, new Vector2(270, -68), new Vector2(540, 20));
-        hintTxt.color = new Color(0.68f, 0.66f, 0.72f, 0.9f);
+        var hintTxt = CreateTMP("BattleHotkeysHint", botPanel.transform, "Цель: [A / D]  |  Действие: [1-5]  |  В подменю: [1-9]  |  Назад: [Esc]", 12, TextAlignmentOptions.Center, new Vector2(275, -66), new Vector2(580, 20));
+        hintTxt.color = new Color(0.75f, 0.72f, 0.78f, 0.95f);
 
-        // Submenu Overlay with ScrollRect
-        GameObject subPanel = CreatePanel("SubmenuPanel", bRoot.transform, new Vector2(0, 30), new Vector2(620, 360));
+        // Submenu Overlay with ScrollRect + top-right Esc button
+        GameObject subPanel = CreatePanel("SubmenuPanel", bRoot.transform, new Vector2(0, 35), new Vector2(640, 380));
         battleUI.submenuPanel = subPanel;
+        CreateTMP("SubmenuHint", subPanel.transform, "<b>Выберите [1–9] или клик:</b>", 15, TextAlignmentOptions.Left, new Vector2(-70, 162), new Vector2(420, 24));
+        var closeSubBtn = CreateStyledButton("CloseSubBtn", subPanel.transform, "Назад [Esc]", new Vector2(235, 162), new Vector2(120, 30));
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(closeSubBtn.GetComponent<Button>().onClick, battleUI.CloseSubmenu);
+
         GameObject subScroll = new GameObject("SubmenuScrollView", typeof(RectTransform), typeof(Image), typeof(Mask), typeof(ScrollRect));
         subScroll.transform.SetParent(subPanel.transform, false);
         var subScrollRt = subScroll.GetComponent<RectTransform>();
-        subScrollRt.sizeDelta = new Vector2(570, 315);
+        subScrollRt.anchoredPosition = new Vector2(0, -16); subScrollRt.sizeDelta = new Vector2(590, 308);
         subScroll.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.02f);
         subScroll.GetComponent<Mask>().showMaskGraphic = false;
 
@@ -986,7 +1154,18 @@ public class GameProjectBuilder
         battleUI.submenuButtonPrefab = prefabs.submenuBtn;
         subPanel.SetActive(false);
 
-        // Smooth Scene Fade-In Overlay (non-blocking)
+        // Encounter Swirl Transition & Scene Fade-In Overlays (non-blocking)
+        GameObject swirlGo = new GameObject("BattleTransitionSwirl", typeof(RectTransform), typeof(Image));
+        swirlGo.transform.SetParent(canvasObj.transform, false);
+        var swRt = swirlGo.GetComponent<RectTransform>();
+        swRt.anchorMin = Vector2.zero; swRt.anchorMax = Vector2.one; swRt.offsetMin = Vector2.zero; swRt.offsetMax = Vector2.zero;
+        var swImg = swirlGo.GetComponent<Image>();
+        swImg.sprite = LoadSprite("Assets/ArtAssets/UI/BattleStartSwirl.png");
+        swImg.color = new Color(1f, 1f, 1f, 0f);
+        swImg.raycastTarget = false;
+        swirlGo.SetActive(false);
+        hud.battleTransitionOverlay = swImg;
+
         GameObject fadeGo = new GameObject("SceneFadeOverlay", typeof(RectTransform), typeof(Image));
         fadeGo.transform.SetParent(canvasObj.transform, false);
         var fadeRt = fadeGo.GetComponent<RectTransform>();
@@ -1056,6 +1235,20 @@ public class GameProjectBuilder
         {
             lib.sprites.Add(new NamedSprite { key = k, sprite = LoadSprite($"Assets/ArtAssets/{k}.png") });
         }
+
+        lib.vfxSlash = LoadSpriteSequence("Assets/ArtAssets/BattleEffects/VFX_Slash", 6);
+        lib.vfxImpact = LoadSpriteSequence("Assets/ArtAssets/BattleEffects/VFX_Impact", 6);
+        lib.vfxFire = LoadSpriteSequence("Assets/ArtAssets/BattleEffects/VFX_Fire", 7);
+        lib.vfxDark = LoadSpriteSequence("Assets/ArtAssets/BattleEffects/VFX_Dark", 8);
+        lib.vfxGun = LoadSpriteSequence("Assets/ArtAssets/BattleEffects/VFX_Gun", 6);
+        lib.vfxHeal = LoadSpriteSequence("Assets/ArtAssets/BattleEffects/VFX_Heal", 7);
+    }
+
+    private static Sprite[] LoadSpriteSequence(string prefix, int count)
+    {
+        var arr = new Sprite[count];
+        for (int i = 0; i < count; i++) arr[i] = LoadSprite($"{prefix}_{i}.png");
+        return arr;
     }
 
     private static void CreateAudioManagerObject()
@@ -1108,6 +1301,9 @@ public class GameProjectBuilder
         am.sfxShot = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Shot.ogg");
         am.sfxGuard = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Guard.ogg");
         am.sfxEquip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Equip.ogg");
+        am.sfxFire = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Fire.ogg");
+        am.sfxDark = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Dark.ogg");
+        am.sfxCrit = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Crit.ogg");
     }
 
     private static void CreateEventSystem()
@@ -1139,7 +1335,8 @@ public class GameProjectBuilder
         rt.sizeDelta = size;
         var img = go.GetComponent<Image>();
         img.sprite = uiPanelSprite;
-        img.color = new Color(0.08f, 0.07f, 0.11f, 0.94f);
+        img.type = Image.Type.Sliced;
+        img.color = new Color(1f, 1f, 1f, 0.95f);
         return go;
     }
 
@@ -1168,18 +1365,102 @@ public class GameProjectBuilder
         rt.anchoredPosition = pos;
         rt.sizeDelta = size;
         var img = go.GetComponent<Image>();
-        img.sprite = uiPanelSprite;
-        img.color = new Color(0.18f, 0.14f, 0.20f, 1f);
+        img.sprite = uiButtonSprite != null ? uiButtonSprite : uiPanelSprite;
+        img.type = Image.Type.Sliced;
+        img.color = Color.white;
 
         var btn = go.GetComponent<Button>();
         var cols = btn.colors;
-        cols.highlightedColor = new Color(0.45f, 0.22f, 0.28f, 1f);
-        cols.pressedColor = new Color(0.65f, 0.25f, 0.30f, 1f);
-        cols.disabledColor = new Color(0.12f, 0.12f, 0.14f, 0.5f);
+        cols.normalColor = new Color(0.92f, 0.90f, 0.94f, 1f);
+        cols.highlightedColor = new Color(1.25f, 0.86f, 0.88f, 1f);
+        cols.pressedColor = new Color(0.75f, 0.35f, 0.38f, 1f);
+        cols.disabledColor = new Color(0.45f, 0.45f, 0.48f, 0.55f);
         btn.colors = cols;
 
-        CreateTMP("Label", go.transform, text, 16, TextAlignmentOptions.Center, Vector2.zero, size - new Vector2(14, 6));
+        CreateTMP("Label", go.transform, text, 15, TextAlignmentOptions.Center, Vector2.zero, size - new Vector2(14, 6));
         return go;
+    }
+
+    private static void AttachButtonIcon(Transform btnTransform, string iconPath)
+    {
+        Sprite sp = LoadSprite(iconPath);
+        if (sp == null) return;
+        GameObject iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+        iconGo.transform.SetParent(btnTransform, false);
+        var rt = iconGo.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0f, 0.5f); rt.anchorMax = new Vector2(0f, 0.5f);
+        rt.anchoredPosition = new Vector2(18f, 0f);
+        rt.sizeDelta = new Vector2(24f, 24f);
+        var img = iconGo.GetComponent<Image>();
+        img.sprite = sp;
+        img.preserveAspect = true;
+        img.raycastTarget = false;
+    }
+
+    private static void AddDropShadow(Transform parent, Vector3 localOffset, float scale)
+    {
+        Sprite sp = LoadSprite("Assets/ArtAssets/UI/DropShadow.png");
+        if (sp == null) return;
+        GameObject go = new GameObject("DropShadow");
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = localOffset;
+        go.transform.localScale = Vector3.one * scale;
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sp;
+        sr.sortingLayerName = "Floor";
+        sr.sortingOrder = 5;
+        sr.color = new Color(0f, 0f, 0f, 0.65f);
+    }
+
+    private static void AddLightHalo(Transform parent, string path, float scale, Color color, bool pulse = true)
+    {
+        Sprite sp = LoadSprite(path);
+        if (sp == null) return;
+        GameObject go = new GameObject("LightHalo");
+        go.transform.SetParent(parent, false);
+        go.transform.localScale = Vector3.one * scale;
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sp;
+        sr.sortingLayerName = "Effects";
+        sr.sortingOrder = -5;
+        sr.color = color;
+        if (pulse)
+        {
+            var lp = go.AddComponent<LightPulse2D>();
+            lp.minAlpha = color.a * 0.7f;
+            lp.maxAlpha = Mathf.Min(0.65f, color.a * 1.25f);
+        }
+    }
+
+    private static void AddFogAndVignette(Transform parent, float fogAlpha, float vignetteAlpha)
+    {
+        Texture2D fogTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ArtAssets/UI/RichFog.png");
+        if (fogTex != null && fogAlpha > 0f)
+        {
+            fogTex.wrapMode = TextureWrapMode.Repeat;
+            GameObject fogGo = new GameObject("DriftingFog", typeof(RectTransform), typeof(RawImage), typeof(DriftingFogOverlay));
+            fogGo.transform.SetParent(parent, false);
+            var frt = fogGo.GetComponent<RectTransform>();
+            frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.offsetMin = Vector2.zero; frt.offsetMax = Vector2.zero;
+            var raw = fogGo.GetComponent<RawImage>();
+            raw.texture = fogTex;
+            raw.uvRect = new Rect(0f, 0f, 1.5f, 1.5f);
+            raw.color = new Color(0.85f, 0.86f, 0.92f, fogAlpha);
+            raw.raycastTarget = false;
+        }
+
+        Sprite vigSp = LoadSprite("Assets/ArtAssets/UI/VignetteOverlay.png");
+        if (vigSp != null && vignetteAlpha > 0f)
+        {
+            GameObject vigGo = new GameObject("VignetteOverlay", typeof(RectTransform), typeof(Image));
+            vigGo.transform.SetParent(parent, false);
+            var vrt = vigGo.GetComponent<RectTransform>();
+            vrt.anchorMin = Vector2.zero; vrt.anchorMax = Vector2.one; vrt.offsetMin = Vector2.zero; vrt.offsetMax = Vector2.zero;
+            var vimg = vigGo.GetComponent<Image>();
+            vimg.sprite = vigSp;
+            vimg.color = new Color(1f, 1f, 1f, vignetteAlpha);
+            vimg.raycastTarget = false;
+        }
     }
 
     private static Image CreateBar(string bgName, string fillName, Transform parent, Vector2 pos, Vector2 size, Color fillColor)

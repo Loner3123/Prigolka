@@ -30,6 +30,7 @@ namespace AshenCrown.UI
         public Image dangerFill;
         public TextMeshProUGUI promptText;
         public Image fadeOverlay;
+        public Image battleTransitionOverlay;
 
         [Header("Окно сообщений")]
         public GameObject messagePanel;
@@ -69,8 +70,44 @@ namespace AshenCrown.UI
             CloseAllModals();
             if (gameOverPanel != null) gameOverPanel.SetActive(false);
             if (victoryPanel != null) victoryPanel.SetActive(false);
+            if (battleTransitionOverlay != null) battleTransitionOverlay.gameObject.SetActive(false);
             if (fadeOverlay != null) StartCoroutine(FadeInRoutine());
             RefreshHUD();
+        }
+
+        public void PlayBattleTransition(System.Action onMidTransition)
+        {
+            StartCoroutine(BattleTransitionRoutine(onMidTransition));
+        }
+
+        private IEnumerator BattleTransitionRoutine(System.Action onMidTransition)
+        {
+            var cam = FindObjectOfType<CameraFollow2D>();
+            cam?.TriggerShake(0.28f, 0.24f);
+
+            if (battleTransitionOverlay != null)
+            {
+                battleTransitionOverlay.gameObject.SetActive(true);
+                var rt = battleTransitionOverlay.GetComponent<RectTransform>();
+                float t = 0f;
+                float dur = 0.28f;
+                while (t < dur)
+                {
+                    t += Time.unscaledDeltaTime;
+                    float p = t / dur;
+                    battleTransitionOverlay.color = new Color(0.95f, 0.9f, 0.92f, Mathf.Sin(p * Mathf.PI) * 0.85f);
+                    if (rt != null) rt.localScale = Vector3.one * (1f + p * 0.35f);
+                    yield return null;
+                }
+                if (rt != null) rt.localScale = Vector3.one;
+                battleTransitionOverlay.gameObject.SetActive(false);
+            }
+            else
+            {
+                yield return new WaitForSeconds(0.18f);
+            }
+
+            onMidTransition?.Invoke();
         }
 
         private IEnumerator FadeInRoutine()
@@ -114,7 +151,11 @@ namespace AshenCrown.UI
 
             if (dangerFill != null && player != null)
             {
-                dangerFill.fillAmount = player.encounterGauge / 100f;
+                float ratio = player.encounterGauge / 100f;
+                dangerFill.fillAmount = ratio;
+                dangerFill.color = ratio > 0.72f
+                    ? Color.Lerp(new Color(0.85f, 0.25f, 0.25f, 1f), new Color(1f, 0.1f, 0.18f, 1f), 0.5f + 0.5f * Mathf.Sin(Time.time * 10f))
+                    : Color.Lerp(new Color(0.55f, 0.35f, 0.78f, 1f), new Color(0.92f, 0.45f, 0.22f, 1f), ratio);
             }
         }
 

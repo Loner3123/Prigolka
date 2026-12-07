@@ -328,6 +328,8 @@ namespace AshenCrown.Battle
                 session.mp = Mathf.Min(session.maxMp, session.mp + skill.healAmount);
                 playerEmotion = EmotionState.Neutral;
                 AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxHeal);
+                BattleUIController.Instance?.PlayHeroVFX("Heal");
+                BattleUIController.Instance?.SpawnHeroFloatingText($"+{skill.healAmount} MP", new Color(0.45f, 0.8f, 1f));
                 BattleUIController.Instance?.LogMessage($"<color=#88ccff>Концентрация! Восстановлено {skill.healAmount} MP, разум ясен.</color>");
                 FinishPlayerTurn();
                 return;
@@ -339,6 +341,8 @@ namespace AshenCrown.Battle
                 playerBleedTurns = 0;
                 playerEmotion = EmotionState.Neutral;
                 AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxHeal);
+                BattleUIController.Instance?.PlayHeroVFX("Heal");
+                BattleUIController.Instance?.SpawnHeroFloatingText($"+{skill.healAmount} HP", new Color(0.45f, 1f, 0.55f));
                 BattleUIController.Instance?.LogMessage($"<color=#88ff88>{skill.displayName}: восстановлено {skill.healAmount} HP и сняты раны.</color>");
                 FinishPlayerTurn();
                 return;
@@ -349,8 +353,9 @@ namespace AshenCrown.Battle
 
             DamageType effType = session.HasSilverBlade ? DamageType.HolySilver : skill.damageType;
             int dmg = CalculatePlayerAttackDamage(session.TotalAtk, skill.damageMultiplier, effType);
+            string vfx = skill.breaksAtb ? "Gun" : (effType == DamageType.Fire ? "Fire" : (skill.appliesBleed ? "Slash" : "Impact"));
             if (skill.breaksAtb) AudioManager.Instance?.PlayShot();
-            ApplyDamageToEnemy(target, dmg, effType, $"Навык «{skill.displayName}»", skill.breaksAtb);
+            ApplyDamageToEnemy(target, dmg, effType, $"Навык «{skill.displayName}»", skill.breaksAtb, vfx);
 
             if (skill.breaksAtb && target.IsAlive)
             {
@@ -400,19 +405,29 @@ namespace AshenCrown.Battle
                 var target = GetValidTarget();
                 if (target != null)
                 {
-                    ApplyDamageToEnemy(target, item.damage, item.damageType, $"Брошена «{item.displayName}»");
+                    AudioManager.Instance?.PlayFire();
+                    ApplyDamageToEnemy(target, item.damage, item.damageType, $"Брошена «{item.displayName}»", false, "Fire");
                 }
             }
             else
             {
-                if (item.healHp > 0) session.hp = Mathf.Min(session.maxHp, session.hp + item.healHp);
-                if (item.healMp > 0) session.mp = Mathf.Min(session.maxMp, session.mp + item.healMp);
+                if (item.healHp > 0)
+                {
+                    session.hp = Mathf.Min(session.maxHp, session.hp + item.healHp);
+                    BattleUIController.Instance?.SpawnHeroFloatingText($"+{item.healHp} HP", new Color(0.45f, 1f, 0.55f));
+                }
+                if (item.healMp > 0)
+                {
+                    session.mp = Mathf.Min(session.maxMp, session.mp + item.healMp);
+                    BattleUIController.Instance?.SpawnHeroFloatingText($"+{item.healMp} MP", new Color(0.45f, 0.8f, 1f));
+                }
                 if (item.curesStatus)
                 {
                     playerBleedTurns = 0;
                     playerEmotion = EmotionState.Neutral;
                 }
                 AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxHeal);
+                BattleUIController.Instance?.PlayHeroVFX("Heal");
                 BattleUIController.Instance?.LogMessage($"<color=#88ff88>Использовано «{item.displayName}».</color>");
             }
 
@@ -469,7 +484,7 @@ namespace AshenCrown.Battle
             return Mathf.Max(1, Mathf.RoundToInt(atk * mult * emotionMult * variance));
         }
 
-        private void ApplyDamageToEnemy(BattleActor target, int rawDamage, DamageType dmgType, string actionLabel, bool isGunShot = false)
+        private void ApplyDamageToEnemy(BattleActor target, int rawDamage, DamageType dmgType, string actionLabel, bool isGunShot = false, string vfxKind = "Slash")
         {
             if (rawDamage <= 0)
             {
@@ -484,8 +499,8 @@ namespace AshenCrown.Battle
             if (target.bossMechanic == BossMechanicType.UniqueWeaponOnly && !session.HasSilverBlade && dmgType != DamageType.HolySilver)
             {
                 target.hp = Mathf.Max(1, target.hp - 1);
-                if (!isGunShot) AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxAttack);
-                BattleUIController.Instance?.PlayEnemyHitEffect(target, false);
+                if (!isGunShot && vfxKind != "Fire") AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxAttack);
+                BattleUIController.Instance?.PlayEnemyHitEffect(target, false, "Dark");
                 BattleUIController.Instance?.SpawnFloatingText(target, "-1 (ИММУН)", new Color(0.8f, 0.6f, 1f));
                 BattleUIController.Instance?.LogMessage($"<color=#cc99ff>{actionLabel}: Проклятый барьер гасит удар! Всего 1 урона! Нужен Освящённый серебряный клинок!</color>");
                 BattleUIController.Instance?.RefreshEnemies();
@@ -510,12 +525,26 @@ namespace AshenCrown.Battle
                 finalDamage = Mathf.RoundToInt(finalDamage * 1.45f);
             }
 
+            float critChance = Mathf.Clamp(0.08f + session.TotalAgi * 0.005f, 0.08f, 0.30f);
+            bool isCrit = UnityEngine.Random.value < critChance;
+            if (isCrit)
+            {
+                finalDamage = Mathf.RoundToInt(finalDamage * 1.45f);
+            }
+
             target.hp = Mathf.Max(0, target.hp - finalDamage);
-            if (!isGunShot) AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxAttack);
-            bool heavy = finalDamage >= 30;
-            BattleUIController.Instance?.PlayEnemyHitEffect(target, heavy);
-            BattleUIController.Instance?.SpawnFloatingText(target, $"-{finalDamage}", heavy ? new Color(1f, 0.85f, 0.2f) : Color.white);
-            BattleUIController.Instance?.LogMessage($"{actionLabel} по <b>{target.displayName}</b>: <color=#ffdd55>{finalDamage} урона</color>!");
+            if (!isGunShot && vfxKind != "Fire")
+            {
+                if (isCrit && AudioManager.Instance?.sfxCrit != null) AudioManager.Instance.PlayCrit();
+                else AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxAttack);
+            }
+
+            bool heavy = isCrit || finalDamage >= 32;
+            BattleUIController.Instance?.PlayEnemyHitEffect(target, heavy, vfxKind);
+            string dmgLabel = isCrit ? $"КРИТ! -{finalDamage}" : $"-{finalDamage}";
+            Color dmgColor = isCrit ? new Color(1f, 0.88f, 0.22f) : (vfxKind == "Fire" ? new Color(1f, 0.55f, 0.22f) : Color.white);
+            BattleUIController.Instance?.SpawnFloatingText(target, dmgLabel, dmgColor);
+            BattleUIController.Instance?.LogMessage($"{actionLabel} по <b>{target.displayName}</b>: <color=#ffdd55>{finalDamage} урона</color>{(isCrit ? " <b>(КРИТ!)</b>" : "")}!");
 
             // Проверка смерти врага / отсечения части тела / перехода фазы Босса 4
             if (target.hp <= 0)
@@ -532,10 +561,12 @@ namespace AshenCrown.Battle
                 if (target.isBodyPart)
                 {
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxDismember);
+                    BattleUIController.Instance?.PlayEnemyVFX(target, "Dark");
                     BattleUIController.Instance?.LogMessage($"<color=#ff4444>ЧАСТЬ ТЕЛА ОТСЕЧЕНА: {target.displayName} уничтожена!</color>");
                 }
                 else
                 {
+                    BattleUIController.Instance?.PlayEnemyVFX(target, "Dark");
                     BattleUIController.Instance?.LogMessage($"<color=#88ff88>{target.displayName} повержен!</color>");
                 }
             }
@@ -589,6 +620,7 @@ namespace AshenCrown.Battle
                     e.bleedTurns--;
                     int b = 10;
                     e.hp = Mathf.Max(0, e.hp - b);
+                    BattleUIController.Instance?.SpawnFloatingText(e, $"-{b} КРОВОТОК", new Color(1f, 0.25f, 0.35f));
                     BattleUIController.Instance?.LogMessage($"<color=#ff7777>{e.displayName} теряет {b} HP от кровотечения.</color>");
                 }
             }
@@ -655,6 +687,7 @@ namespace AshenCrown.Battle
             }
 
             // Обычная или специальная атака врага / части тела
+            BattleUIController.Instance?.PlayEnemyAttackTelegraph(enemy);
             bool bleed = enemy.appliesBleed || (enemy.bossMechanic == BossMechanicType.ThreePhaseFinal && enemy.bossPhase >= 2);
             bool fear = enemy.bossMechanic == BossMechanicType.ThreePhaseFinal || enemy.bodyPartId == "torso";
             DealDamageToPlayer(enemy, enemy.atk, enemy.attackName, bleed, fear);

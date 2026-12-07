@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7820957811724743452}
   - component: {fileID: 8236336068209913820}
   - component: {fileID: 4339165422211623167}
+  - component: {fileID: 92558903757175778}
   m_Layer: 0
   m_Name: LoreNote
   m_TagString: Untagged
@@ -157,3 +158,18 @@ MonoBehaviour:
   targetSpawnPos: {x: -6, y: 0, z: 0}
   activePortalSprite: {fileID: 0}
   interactParticles: {fileID: 0}
+--- !u!114 &92558903757175778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5039835327039513688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc44667d0a78ad43975905509b7e3ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isStaticProp: 1
+  baseOrder: 1000
+  yOffset: -0.2

@@ -14,8 +14,9 @@ namespace AshenCrown.Overworld
     [RequireComponent(typeof(BoxCollider2D))]
     public class PlayerOverworldController : MonoBehaviour
     {
-        [Header("Движение")]
-        public float moveSpeed = 4.8f;
+        [Header("Движение и спринт")]
+        public float moveSpeed = 5.0f;
+        public float sprintMultiplier = 1.48f;
 
         [Header("Энкаунтеры")]
         [Range(0f, 100f)]
@@ -27,6 +28,8 @@ namespace AshenCrown.Overworld
         public Animator animator;
         public SpriteRenderer spriteRenderer;
         public ParticleSystem stepParticles;
+
+        private bool isSprinting = false;
 
         private Rigidbody2D rb;
         private Vector2 moveInput;
@@ -74,7 +77,7 @@ namespace AshenCrown.Overworld
                 return;
             }
 
-            // Открытие меню персонажа на Tab или I
+            // Открытие меню персонажа на Tab, I или Escape
             if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I))
             {
                 if (OverworldHUDController.Instance != null)
@@ -87,9 +90,10 @@ namespace AshenCrown.Overworld
             if (OverworldHUDController.Instance != null && OverworldHUDController.Instance.IsModalOpen)
             {
                 moveInput = Vector2.zero;
+                isSprinting = false;
                 UpdateAnimator(false);
 
-                // Закрытие диалога/подсказки на Space/E/Escape
+                // Закрытие диалога/подсказки/меню на Space/E/Escape
                 if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))
                 {
                     OverworldHUDController.Instance.CloseAllModals();
@@ -97,10 +101,18 @@ namespace AshenCrown.Overworld
                 return;
             }
 
-            // Считывание ввода (WASD / Стрелки)
+            // Escape на свободной карте открывает меню персонажа
+            if (Input.GetKeyDown(KeyCode.Escape) && OverworldHUDController.Instance != null)
+            {
+                OverworldHUDController.Instance.ToggleCharacterMenu();
+                return;
+            }
+
+            // Считывание ввода (WASD / Стрелки) и спринта (Shift)
             float x = Input.GetAxisRaw("Horizontal");
             float y = Input.GetAxisRaw("Vertical");
             moveInput = new Vector2(x, y).normalized;
+            isSprinting = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 
             if (moveInput.sqrMagnitude > 0.01f)
             {
@@ -122,7 +134,8 @@ namespace AshenCrown.Overworld
 
         void FixedUpdate()
         {
-            rb.velocity = moveInput * moveSpeed;
+            float spd = moveSpeed * (isSprinting ? sprintMultiplier : 1f);
+            rb.velocity = moveInput * spd;
 
             if (!controlsLocked && currentDangerRate > 0f && moveInput.sqrMagnitude > 0.01f)
             {
@@ -144,6 +157,7 @@ namespace AshenCrown.Overworld
             animator.SetBool("IsMoving", isMoving);
             animator.SetFloat("MoveX", lastMoveDir.x);
             animator.SetFloat("MoveY", lastMoveDir.y);
+            animator.speed = (isMoving && isSprinting) ? 1.45f : 1f;
 
             if (stepParticles != null)
             {
@@ -161,7 +175,16 @@ namespace AshenCrown.Overworld
             if (Battle.ATBBattleManager.Instance != null)
             {
                 SetControlsLocked(true);
-                Battle.ATBBattleManager.Instance.StartRandomEncounter(locationIndex, () => SetControlsLocked(false));
+                var hud = OverworldHUDController.Instance;
+                if (hud != null)
+                {
+                    hud.PlayBattleTransition(() =>
+                        Battle.ATBBattleManager.Instance.StartRandomEncounter(locationIndex, () => SetControlsLocked(false)));
+                }
+                else
+                {
+                    Battle.ATBBattleManager.Instance.StartRandomEncounter(locationIndex, () => SetControlsLocked(false));
+                }
             }
         }
 

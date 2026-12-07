@@ -94,8 +94,38 @@ namespace AshenCrown.UI
 
             if (submenuPanel != null && submenuPanel.activeSelf)
             {
-                if (Input.GetKeyDown(KeyCode.Escape)) CloseSubmenu();
+                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace))
+                {
+                    CloseSubmenu();
+                    return;
+                }
+                for (int k = 0; k < 9 && k < spawnedSubButtons.Count; k++)
+                {
+                    if (Input.GetKeyDown(KeyCode.Alpha1 + k))
+                    {
+                        var b = spawnedSubButtons[k]?.GetComponent<Button>();
+                        if (b != null && b.interactable) b.onClick.Invoke();
+                        return;
+                    }
+                }
                 return;
+            }
+
+            // Лёгкое «дыхание» живых врагов и Босса 2 на арене
+            for (int i = 0; i < spawnedEnemyCards.Count && i < mgr.enemies.Count; i++)
+            {
+                var enemy = mgr.enemies[i];
+                var spTr = spawnedEnemyCards[i]?.transform.Find("EnemySprite");
+                if (spTr != null && spTr.gameObject.activeSelf)
+                {
+                    float bob = enemy.IsAlive ? Mathf.Sin(Time.time * 2.3f + i * 1.45f) * 0.025f : 0f;
+                    spTr.localScale = new Vector3(1f - bob * 0.4f, 1f + bob, 1f);
+                }
+            }
+            if (boss2CompositeContainer != null && boss2CompositeContainer.activeSelf)
+            {
+                float b2 = Mathf.Sin(Time.time * 1.9f) * 0.02f;
+                boss2CompositeContainer.transform.localScale = new Vector3(1f - b2 * 0.4f, 1f + b2, 1f);
             }
 
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A))
@@ -193,7 +223,14 @@ namespace AshenCrown.UI
                 var card = spawnedEnemyCards[i];
                 var enemy = mgr.enemies[i];
                 var atbImg = card.transform.Find("AtbBarBg/AtbFill")?.GetComponent<Image>();
-                if (atbImg != null) atbImg.fillAmount = enemy.IsAlive ? enemy.atbGauge : 0f;
+                if (atbImg != null)
+                {
+                    float g = enemy.IsAlive ? enemy.atbGauge : 0f;
+                    atbImg.fillAmount = g;
+                    atbImg.color = (g > 0.78f || enemy.isChargingUltimate)
+                        ? Color.Lerp(new Color(0.95f, 0.45f, 0.15f, 1f), new Color(1f, 0.18f, 0.25f, 1f), 0.5f + 0.5f * Mathf.Sin(Time.time * 9f))
+                        : new Color(0.88f, 0.72f, 0.22f, 1f);
+                }
             }
         }
 
@@ -216,7 +253,7 @@ namespace AshenCrown.UI
             var arenaRt = enemyCardContainer.GetComponent<RectTransform>();
             if (arenaRt != null)
             {
-                arenaRt.anchoredPosition = new Vector2(0f, isBoss2 ? 32f : 138f);
+                arenaRt.anchoredPosition = new Vector2(0f, isBoss2 ? -2f : 120f);
             }
 
             for (int i = 0; i < mgr.enemies.Count; i++)
@@ -292,22 +329,25 @@ namespace AshenCrown.UI
             }
         }
 
-        public void PlayEnemyHitEffect(BattleActor target, bool heavy)
+        public void PlayEnemyHitEffect(BattleActor target, bool heavy, string vfxKind = "Slash")
         {
             if (enemyArenaAnimator != null)
             {
                 enemyArenaAnimator.SetTrigger("Hit");
             }
+            PlayEnemyVFX(target, vfxKind);
             var mgr = ATBBattleManager.Instance;
             if (mgr != null)
             {
                 int idx = mgr.enemies.IndexOf(target);
                 if (idx >= 0 && idx < spawnedEnemyCards.Count)
                 {
+                    var cardRt = spawnedEnemyCards[idx].GetComponent<RectTransform>();
+                    StartCoroutine(ShakeRectRoutine(cardRt, heavy ? 16f : 8f));
                     var img = spawnedEnemyCards[idx].transform.Find("EnemySprite")?.GetComponent<Image>();
                     if (img != null && img.gameObject.activeSelf)
                     {
-                        StartCoroutine(FlashImageRoutine(img, heavy ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 0.3f, 0.3f)));
+                        StartCoroutine(FlashImageRoutine(img, heavy ? new Color(1f, 0.88f, 0.35f) : new Color(1f, 0.32f, 0.32f)));
                     }
                 }
             }
@@ -317,13 +357,99 @@ namespace AshenCrown.UI
             }
         }
 
+        public void PlayEnemyAttackTelegraph(BattleActor attacker)
+        {
+            var mgr = ATBBattleManager.Instance;
+            if (mgr == null || attacker == null) return;
+            int idx = mgr.enemies.IndexOf(attacker);
+            if (idx >= 0 && idx < spawnedEnemyCards.Count)
+            {
+                var cardRt = spawnedEnemyCards[idx].GetComponent<RectTransform>();
+                StartCoroutine(LungeRectRoutine(cardRt));
+            }
+            if (boss2CompositeContainer != null && boss2CompositeContainer.activeSelf)
+            {
+                StartCoroutine(LungeRectRoutine(boss2CompositeContainer.GetComponent<RectTransform>()));
+            }
+        }
+
+        public void PlayEnemyVFX(BattleActor target, string vfxKind)
+        {
+            Vector2 pos = GetTargetScreenPos(target);
+            StartCoroutine(PlayVFXRoutine(pos, vfxKind, 230f));
+        }
+
+        public void PlayHeroVFX(string vfxKind)
+        {
+            StartCoroutine(PlayVFXRoutine(new Vector2(-470f, -215f), vfxKind, 150f));
+        }
+
+        private Vector2 GetTargetScreenPos(BattleActor target)
+        {
+            if (boss2CompositeContainer != null && boss2CompositeContainer.activeSelf)
+            {
+                return boss2CompositeContainer.GetComponent<RectTransform>().anchoredPosition;
+            }
+            var mgr = ATBBattleManager.Instance;
+            if (mgr != null && target != null)
+            {
+                int idx = mgr.enemies.IndexOf(target);
+                if (idx >= 0 && idx < spawnedEnemyCards.Count)
+                {
+                    var rt = spawnedEnemyCards[idx].GetComponent<RectTransform>();
+                    return new Vector2(rt.anchoredPosition.x, 125f);
+                }
+            }
+            return new Vector2(0f, 125f);
+        }
+
+        private IEnumerator LungeRectRoutine(RectTransform rt)
+        {
+            if (rt == null) yield break;
+            Vector2 orig = rt.anchoredPosition;
+            rt.anchoredPosition = orig + new Vector2(0f, -24f);
+            rt.localScale = Vector3.one * 1.12f;
+            yield return new WaitForSeconds(0.16f);
+            if (rt != null)
+            {
+                rt.anchoredPosition = orig;
+                rt.localScale = Vector3.one;
+            }
+        }
+
+        private IEnumerator PlayVFXRoutine(Vector2 pos, string kind, float size)
+        {
+            if (floatingTextLayer == null || SpriteLibrary.Instance == null) yield break;
+            Sprite[] frames = SpriteLibrary.Instance.GetVfxFrames(kind);
+            if (frames == null || frames.Length == 0) yield break;
+
+            GameObject go = new GameObject("BattleVFX_" + kind, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(floatingTextLayer, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = new Vector2(size, size);
+
+            var img = go.GetComponent<Image>();
+            img.raycastTarget = false;
+            img.preserveAspect = true;
+
+            foreach (var sp in frames)
+            {
+                if (sp == null) continue;
+                img.sprite = sp;
+                yield return new WaitForSeconds(0.042f);
+            }
+            Destroy(go);
+        }
+
         public void PlayHeroHurtEffect()
         {
             var cam = FindObjectOfType<Overworld.CameraFollow2D>();
-            cam?.TriggerShake(0.22f, 0.2f);
+            cam?.TriggerShake(0.24f, 0.22f);
+            PlayHeroVFX("Impact");
             if (damageFlashOverlay != null)
             {
-                StartCoroutine(FadeOverlayFlash(damageFlashOverlay, new Color(0.8f, 0.05f, 0.08f, 0.45f), 0.28f));
+                StartCoroutine(FadeOverlayFlash(damageFlashOverlay, new Color(0.85f, 0.04f, 0.08f, 0.50f), 0.30f));
             }
             RefreshBars();
         }
